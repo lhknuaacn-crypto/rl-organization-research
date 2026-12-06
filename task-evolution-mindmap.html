@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>任务的演化｜六大主干与全景知识思维导图</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    body.surface-white {
+      --page-bg: #f8fafc;
+      --canvas-bg: #ffffff;
+      --card-bg: #ffffff;
+      --card-subtle: #f8fafc;
+      --rule-color: #d5e0ee;
+      --rule-strong: #0f172a;
+      --ink-primary: #0f172a;
+      --ink-muted: #475569;
+      --ink-faint: #64748b;
+      --dot-grid: #e2e8f0;
+      --nav-bg: rgba(255, 255, 255, 0.96);
+    }
+
+    body.surface-blue {
+      --page-bg: #e6f0fb;
+      --canvas-bg: #f5f9ff;
+      --card-bg: #ffffff;
+      --card-subtle: #eff6ff;
+      --rule-color: #bdd3ec;
+      --rule-strong: #0c2340;
+      --ink-primary: #0c2340;
+      --ink-muted: #3b5978;
+      --ink-faint: #587494;
+      --dot-grid: #cfe0f5;
+      --nav-bg: rgba(245, 249, 255, 0.96);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body, button, svg, svg text {
+      font-family: 'PingFang SC', 'Noto Sans SC', 'Songti SC', system-ui, -apple-system, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--page-bg);
+      color: var(--ink-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      background-color: var(--nav-bg);
+      border-bottom: 1px solid var(--rule-color);
+      backdrop-filter: blur(8px);
+    }
+
+    .ctrl-btn {
+      border: 1px solid var(--rule-color);
+      background-color: var(--card-bg);
+      color: var(--ink-primary);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .ctrl-btn:hover {
+      background-color: var(--card-subtle);
+      border-color: #1d4ed8;
+    }
+
+    .viewport {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--canvas-bg);
+      background-image: radial-gradient(var(--dot-grid) 1px, transparent 1px);
+      background-size: 22px 22px;
+      cursor: grab;
+      user-select: none;
+    }
+    .viewport:active {
+      cursor: grabbing;
+    }
+
+    .mm-node {
+      cursor: pointer;
+    }
+    .mm-node rect.node-box {
+      transition: stroke-width 0.12s ease, filter 0.12s ease;
+    }
+    .mm-node:hover rect.node-box {
+      filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.10));
+    }
+
+    .inspector-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--rule-color);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+  </style>
+</head>
+<body class="surface-white flex flex-col h-screen">
+
+  <!-- Top Controls -->
+  <header class="topbar z-20 shrink-0 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-3">
+      <div class="w-2.5 h-6 rounded-sm" style="background-color: #1d4ed8;"></div>
+      <div>
+        <h1 class="text-[15px] font-bold m-0 text-[var(--ink-primary)]">任务的演化｜六大主干全景思维导图</h1>
+        <p class="text-[11.5px] m-0 text-[var(--ink-muted)]">点击节点查看详情 · 点击右侧 ⊕/⊖ 展开或收起分支 · 拖拽平移 / 滚轮缩放</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5">
+      <button type="button" id="btnExpandAll" class="ctrl-btn text-xs px-2.5 py-1.5 rounded">全部展开</button>
+      <button type="button" id="btnCollapseL2" class="ctrl-btn text-xs px-2.5 py-1.5 rounded">收起至二级</button>
+      <button type="button" id="btnFit" class="ctrl-btn text-xs px-2.5 py-1.5 rounded font-semibold">适应画布</button>
+      <div class="flex items-center border border-[var(--rule-color)] rounded bg-[var(--card-bg)]">
+        <button type="button" id="btnZoomOut" class="px-2 py-1 text-xs hover:bg-[var(--card-subtle)]" title="缩小">−</button>
+        <span id="zoomLabel" class="px-2 text-xs tabular-nums text-[var(--ink-muted)]">100%</span>
+        <button type="button" id="btnZoomIn" class="px-2 py-1 text-xs hover:bg-[var(--card-subtle)]" title="放大">+</button>
+      </div>
+      <button type="button" id="btnSurface" class="ctrl-btn text-xs px-2.5 py-1.5 rounded">底色：纯净白底</button>
+    </div>
+  </header>
+
+  <!-- Interactive Canvas -->
+  <div id="viewport" class="viewport">
+    <svg id="mindmapSvg" class="w-full h-full block">
+      <g id="stageGroup">
+        <g id="edgesLayer"></g>
+        <g id="nodesLayer"></g>
+      </g>
+    </svg>
+
+    <!-- Bottom-Left Legend -->
+    <div class="inspector-card absolute left-4 bottom-4 rounded-md px-3 py-2 text-[11px] flex flex-wrap items-center gap-2.5 z-10">
+      <span class="font-bold text-[var(--ink-primary)]">六大分支：</span>
+      <span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#1d4ed8"></i> 1 破题与阶梯</span>
+      <span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#0e7490"></i> 2 五物种与流程体</span>
+      <span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#15803d"></i> 3 ERP与大厂卡位</span>
+      <span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#dc2626"></i> 4 深水坑与阻尼</span>
+      <span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#b45309"></i> 5 现有vs未来协同</span>
+      <span class="flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:#7e22ce"></i> 6 企业家与三铁律</span>
+    </div>
+
+    <!-- Bottom-Right Node Inspector -->
+    <aside id="inspector" class="inspector-card absolute right-4 bottom-4 w-[350px] max-w-[90vw] rounded-md p-3.5 z-10">
+      <div class="flex items-center justify-between gap-2 pb-1.5 mb-2 border-b border-[var(--rule-color)]">
+        <span id="insTag" class="text-[10.5px] font-bold px-2 py-0.5 rounded" style="background:#eff6ff;color:#1d4ed8;">核心母题</span>
+        <span class="text-[10.5px] text-[var(--ink-faint)]">点击导图任意节点切换</span>
+      </div>
+      <h2 id="insTitle" class="text-[14px] font-bold m-0 mb-1.5 text-[var(--ink-primary)]">任务的演化：从流程外挂到强化学习闭环</h2>
+      <p id="insBody" class="text-[12px] leading-relaxed m-0 text-[var(--ink-muted)]">
+        组织不会凭空进入强化学习闭环；决定 AI 带来组织复利还是高密度审查内耗的，是单个微观任务如何跨越物种分工、ERP 边界、政治阻尼与人机协同的演进门槛。
+      </p>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      const DATA = {
+        id: 'root',
+        title: '任务的演化',
+        sub: '从流程外挂到强化学习闭环',
+        color: '#1d4ed8',
+        fill: '#eff6ff',
+        tag: '核心母题',
+        detail: '组织不会凭空进入强化学习闭环；决定 AI 带来组织复利还是高密度审查内耗的，是单个微观任务如何跨越物种分工、ERP 边界、政治阻尼与人机协同的演进门槛。',
+        expanded: true,
+        children: [
+          {
+            id: 'c1',
+            title: '一、破题：四阶段跃迁与回退弹性',
+            color: '#1d4ed8',
+            fill: '#eff6ff',
+            tag: '第 1 幕 · 破题',
+            detail: '发聊天框只把“亲手干活”换成了“逐字审核”；最小进化单位不是部门，而是单个任务单元如何跨过两道分水岭（并保留 L3→L2 主动回退机制）。',
+            expanded: true,
+            children: [
+              {
+                id: 'c1-1',
+                title: '聊天框困局：从执行省力变成逐字审查与理解债',
+                color: '#1d4ed8',
+                tag: 'L1 陷阱',
+                detail: '缺少 Harness 与验证器时，人类被迫沦为高频质检员与救火队员，经验全留人脑无法复利。'
+              },
+              {
+                id: 'c1-2',
+                title: '演化四阶：L1辅助 → L2脚本 → L3目标自治 → L4组织闭环',
+                color: '#1d4ed8',
+                tag: '演化路径',
+                detail: '分水岭1是 SOP→目标契约（Goal+外置信号）；分水岭2是私房自动化→公司共享底座与拆权；高后果无状态保证时主动退回 L2 状态机。'
+              }
+            ]
+          },
+          {
+            id: 'c2',
+            title: '二、物种与流程体：五大 Bot / Agent 彻底分清',
+            color: '#0e7490',
+            fill: '#ecfeff',
+            tag: '第 2 幕 · 物种',
+            detail: '把五种物理形态与锚点不同的物种混为一谈是认知混乱的根源；生产级流程智能体必须走“状态机主干 + 局部 Agent”建筑法。',
+            expanded: true,
+            children: [
+              {
+                id: 'c2-1',
+                title: '单兵执行 Agent：Claude Code / Codex / Gemini CLI',
+                color: '#0e7490',
+                tag: '物种 1',
+                detail: '围绕单次具体任务按次唤醒，人依然是每次派活和串联的触发中继。'
+              },
+              {
+                id: 'c2-2',
+                title: 'Personal Agent：Meta Muse（生活与小微店主）',
+                color: '#0e7490',
+                tag: '物种 2',
+                detail: '专属云端 Secure VM + 消费 App（IG/WhatsApp/电商）+ Sentinel 读写分离确认，零配置帮普通人跑日程、退订、比价下单。'
+              },
+              {
+                id: 'c2-3',
+                title: '新一代常驻 Bot：Grok Bot（土豆姐用法）/ OpenClaw',
+                color: '#0e7490',
+                tag: '物种 3',
+                detail: '以专业个体/小团队为中心，带常驻云 VM、独立邮箱/浏览器、Routines 定时/事件心跳与 Approvals Queue，靠人锻造 Harness 复利。'
+              },
+              {
+                id: 'c2-4',
+                title: '多 Agent 编排指挥台：Orca（orca.space ADE）',
+                color: '#0e7490',
+                tag: '物种 4',
+                detail: '不绑定厂商，统一纳管 Claude/Codex/Gemini CLI，通过 Git Worktree 隔离并行防踩踏、统一看板 Diff 择优，把开发者变成舰队总监。'
+              },
+              {
+                id: 'c2-5',
+                title: '企业级流程智能体：SAP Joule / OpenAI Frontier 五步架构',
+                color: '#0e7490',
+                tag: '物种 5',
+                detail: '以企业业务对象为中心：确定性状态机焊死主干 + 模糊口嵌 Agent 吐严格 Schema + 原生 IAM 权限继承 + 沙箱跑常规、高危停审 + 失败永久编码棘轮。'
+              }
+            ]
+          },
+          {
+            id: 'c3',
+            title: '三、ERP 具象化与模型大厂企业卡位战',
+            color: '#15803d',
+            fill: '#f0fdf4',
+            tag: '第 3 幕 · 业务',
+            detail: '落进 ERP 财务、供应链、制造三大模块切分 Bot 与 Agent；同时看清 Anthropic 与 OpenAI 如何从开发部门打入非 IT 预算池。',
+            expanded: true,
+            children: [
+              {
+                id: 'c3-1',
+                title: 'ERP 财务（FI/CO）：三单机械比对（Bot）vs 争议与月结底稿（Agent）',
+                color: '#15803d',
+                tag: '财务模块',
+                detail: '红线：查询关闭≠付款完成，借贷平衡≠合规；AI 输出只作分析师底稿，正式过账必人签。'
+              },
+              {
+                id: 'c3-2',
+                title: 'ERP 供应链（SCM/Ariba）：补货单（Bot）vs 缺料替代与寻源（Agent）',
+                color: '#15803d',
+                tag: '供应链模块',
+                detail: '红线：发询价邮件≠改正式 PO；跨供应商下单须具备类型化授权（typed mandates）与关联回执。'
+              },
+              {
+                id: 'c3-3',
+                title: 'ERP 制造（MES/QM）：IoT与BOM（Bot）vs 瓶颈重排与8D报告（Agent）',
+                color: '#15803d',
+                tag: '制造模块',
+                detail: '红线：生成排产文本≠物理车间安全可执行；换模成本与安全联锁留在确定性 MES。'
+              },
+              {
+                id: 'c3-4',
+                title: '大厂两步跳：开发部门自下而上楔入 → 抢财务/运营固定预算',
+                color: '#15803d',
+                tag: '厂商卡位',
+                detail: 'Phase 1 靠代码单测自证 ROI + 云市场过审；Phase 2：Anthropic 走 MCP+Cowork+“工作底稿”占桌面，OpenAI 推 Frontier 抢统一语义层与 Agent OS 控制面。'
+              }
+            ]
+          },
+          {
+            id: 'c4',
+            title: '四、走出代码区：三大深水坑与政治阻尼',
+            color: '#dc2626',
+            fill: '#fef2f2',
+            tag: '第 4 幕 · 痛点',
+            detail: '一旦离开编译器与单元测试，会立刻撞上完成态幻觉、多机串联/盲批失灵、以及责权与中层政治四力场。',
+            expanded: true,
+            children: [
+              {
+                id: 'c4-1',
+                title: '坑 1 · 静默≠已解决（Fin 40%→12.5%；Klarna 双轨外置质量信号）',
+                color: '#dc2626',
+                tag: '完成态幻觉',
+                detail: '按 24h 无追问计费会把团队训练成少转人工；Klarna 并非全面退回人工，而是用“要人信号+外呼+回放+可行动洞察闸门”重标完成态。'
+              },
+              {
+                id: 'c4-2',
+                title: '坑 2 · 串联雪崩与 93% 盲批疲劳（OS 沙箱砍 84% 弹窗 + 认知退化）',
+                color: '#dc2626',
+                tag: '编排与监督',
+                detail: '4 个 Agent 串联复合准确率跌破 80%、50ms 变 20s+；高频确认令人类盲点 93% 请求并引发认知退化，应以沙箱防常危、仅高危呈五要素证据包。'
+              },
+              {
+                id: 'c4-3',
+                title: '坑 3 · 组织政治四力场：司法追责 / 虚假合规 / Token 刷量 / KPI 割裂',
+                color: '#dc2626',
+                tag: '组织阻力',
+                detail: '加航案公司为幻觉赔钱引责任稀释；中层为护职业权威表面刷采纳率、私下全额人工双轨；Token 入 KPI 刷死循环；Omdia/HCLTech 称 40% 因 IT/业务目标割裂停滞。'
+              }
+            ]
+          },
+          {
+            id: 'c5',
+            title: '五、现有五层金字塔 vs 未来 Block 三种人协同',
+            color: '#b45309',
+            fill: '#fffbeb',
+            tag: '第 5 幕 · 组织演化',
+            detail: '看清董事长与基层的提问鸿沟，就能理解为什么未来组织需要世界模型居中、人类压缩成三种高杠杆角色。',
+            expanded: true,
+            children: [
+              {
+                id: 'c5-1',
+                title: '董事长真实提问：进巴西市场？手机厂造车要花多少钱？贸易战影响面？',
+                color: '#b45309',
+                tag: '战略级刚需',
+                detail: '董事长掌握全部资本配置与权限切分；这类「外部地缘×内部 ERP 家底」博弈题通用大模型答不了，必须接通企业世界模型与沙盘推演。'
+              },
+              {
+                id: 'c5-2',
+                title: 'BU 领导/总监/中层/基层：从“利润归因”到“传话汇总”到“单步脚本公式”',
+                color: '#b45309',
+                tag: '金字塔现状',
+                detail: '总监卡在判断过载与虚假合规，一线中层“传话盯进度”最先被系统路由替代，基层经验则锁死在私人聊天框里。'
+              },
+              {
+                id: 'c5-3',
+                title: 'Block 三种人协同界面：前台贴身新一代 Bot × 后台流程智能体',
+                color: '#b45309',
+                tag: '未来架构',
+                detail: 'DRI 下目标与担责，IC 探索并把规律下沉进底座，Player-Coach 清理流程债并握有共享规则学歪时的一键 Rollback 权。'
+              }
+            ]
+          },
+          {
+            id: 'c6',
+            title: '六、终极追问：乔布斯/雷军定位与任务重塑三铁律',
+            color: '#7e22ce',
+            fill: '#faf5ff',
+            tag: '第 6 幕 · 收束',
+            detail: '强化学习引擎越强，越需要站在系统外定义未来、压上身家豪赌与掀桌裁决的企业家；落地只需守住三条普适铁律。',
+            expanded: true,
+            children: [
+              {
+                id: 'c6-1',
+                title: '为什么更需要乔布斯和雷军？四项强化学习天生做不到的事',
+                color: '#7e22ce',
+                tag: '企业家杠杆×100',
+                detail: '① 定义尚不存在的新 Reward Function；② 算不清时压上个人信用做不可逆豪赌；③ 当人类社会低成本信用锚；④ 系统刷分学歪时跳出来掀桌叫停。'
+              },
+              {
+                id: 'c6-2',
+                title: '重塑任何任务三铁律：结果谁来验 · 边界焊在哪 · 人在哪发力',
+                color: '#7e22ce',
+                tag: '落地自检尺',
+                detail: 'Bot 扛确定性底座 + Agent 吃 80% 模糊异常 + 人掌 20% 边界定义、例外抽检、复杂信任与最终担责。'
+              }
+            ]
+          }
+        ]
+      };
+
+      const svg = document.getElementById('mindmapSvg');
+      const stageGroup = document.getElementById('stageGroup');
+      const edgesLayer = document.getElementById('edgesLayer');
+      const nodesLayer = document.getElementById('nodesLayer');
+      const viewport = document.getElementById('viewport');
+      const zoomLabel = document.getElementById('zoomLabel');
+      const insTag = document.getElementById('insTag');
+      const insTitle = document.getElementById('insTitle');
+      const insBody = document.getElementById('insBody');
+      const btnExpandAll = document.getElementById('btnExpandAll');
+      const btnCollapseL2 = document.getElementById('btnCollapseL2');
+      const btnFit = document.getElementById('btnFit');
+      const btnZoomIn = document.getElementById('btnZoomIn');
+      const btnZoomOut = document.getElementById('btnZoomOut');
+      const btnSurface = document.getElementById('btnSurface');
+
+      let selectedId = 'root';
+      let transform = { x: 40, y: 40, k: 1 };
+      let isDragging = false;
+      let dragStart = { x: 0, y: 0 };
+      let lastBounds = { minX: 0, maxX: 1200, minY: 0, maxY: 800 };
+
+      function measureTextPx(str, fontSize) {
+        let units = 0;
+        for (const ch of str) {
+          units += /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch) ? 1.0 : 0.56;
+        }
+        return Math.ceil(units * fontSize);
+      }
+
+      function computeNodeDims(node, depth) {
+        const fontSize = depth === 0 ? 18 : depth === 1 ? 13.5 : 12;
+        const padX = depth === 0 ? 22 : depth === 1 ? 16 : 13;
+        const extraRight = node.children && node.children.length ? 22 : 0;
+        const titleW = measureTextPx(node.title, fontSize);
+        const subW = node.sub ? measureTextPx(node.sub, 11.5) : 0;
+        node.w = Math.max(titleW, subW) + padX * 2 + extraRight;
+        node.h = node.sub ? 56 : depth === 0 ? 48 : depth === 1 ? 38 : 34;
+        node.fontSize = fontSize;
+        node.depth = depth;
+      }
+
+      const LEVEL_GAP = 64;
+      const V_GAP = 12;
+
+      function measureSpan(node, depth) {
+        computeNodeDims(node, depth);
+        if (!node.expanded || !node.children || node.children.length === 0) {
+          node.span = node.h;
+          return node.span;
+        }
+        let sum = 0;
+        node.children.forEach((child, idx) => {
+          sum += measureSpan(child, depth + 1);
+          if (idx > 0) sum += V_GAP;
+        });
+        node.span = Math.max(node.h, sum);
+        return node.span;
+      }
+
+      function assignCoords(node, x, topY) {
+        node.x = x;
+        node.y = topY + node.span / 2 - node.h / 2;
+        if (!node.expanded || !node.children || node.children.length === 0) return;
+
+        let totalChildrenSpan = 0;
+        node.children.forEach((c, i) => {
+          totalChildrenSpan += c.span + (i > 0 ? V_GAP : 0);
+        });
+        let cursorY = topY + (node.span - totalChildrenSpan) / 2;
+        const nextX = x + node.w + LEVEL_GAP;
+        node.children.forEach((child) => {
+          assignCoords(child, nextX, cursorY);
+          cursorY += child.span + V_GAP;
+        });
+      }
+
+      function collectVisible(node, list) {
+        list.push(node);
+        if (node.expanded && node.children) {
+          node.children.forEach((c) => collectVisible(c, list));
+        }
+      }
+
+      function setInspector(node) {
+        selectedId = node.id;
+        insTag.textContent = node.tag || '节点精要';
+        insTag.style.color = node.color || '#1d4ed8';
+        insTag.style.backgroundColor = node.fill || '#eff6ff';
+        insTitle.textContent = node.title;
+        insBody.textContent = node.detail || '';
+      }
+
+      function render() {
+        measureSpan(DATA, 0);
+        assignCoords(DATA, 30, 30);
+
+        const nodes = [];
+        collectVisible(DATA, nodes);
+
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        nodes.forEach((n) => {
+          minX = Math.min(minX, n.x);
+          maxX = Math.max(maxX, n.x + n.w);
+          minY = Math.min(minY, n.y);
+          maxY = Math.max(maxY, n.y + n.h);
+        });
+        lastBounds = { minX: minX - 24, maxX: maxX + 40, minY: minY - 24, maxY: maxY + 86 };
+
+        edgesLayer.innerHTML = '';
+        nodesLayer.innerHTML = '';
+
+        nodes.forEach((n) => {
+          if (!n.expanded || !n.children) return;
+          const x1 = n.x + n.w;
+          const y1 = n.y + n.h / 2;
+          n.children.forEach((child) => {
+            const x2 = child.x;
+            const y2 = child.y + child.h / 2;
+            const cx1 = x1 + (x2 - x1) * 0.48;
+            const cx2 = x2 - (x2 - x1) * 0.48;
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', `M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}`);
+            path.setAttribute('fill', 'none');
+            path.setAttribute('stroke', child.color || '#64748b');
+            path.setAttribute('stroke-width', child.depth === 1 ? '2.2' : '1.5');
+            path.setAttribute('stroke-opacity', child.depth === 1 ? '0.85' : '0.68');
+            edgesLayer.appendChild(path);
+          });
+        });
+
+        nodes.forEach((n) => {
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          g.setAttribute('class', 'mm-node');
+          g.setAttribute('transform', `translate(${n.x}, ${n.y})`);
+
+          const isSelected = n.id === selectedId;
+          const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          rect.setAttribute('class', 'node-box');
+          rect.setAttribute('width', n.w);
+          rect.setAttribute('height', n.h);
+          rect.setAttribute('rx', n.depth === 0 ? '8' : '6');
+          rect.setAttribute('fill', n.depth === 0 ? '#eff6ff' : (n.fill || '#ffffff'));
+          rect.setAttribute('stroke', n.color || '#cbd5e1');
+          rect.setAttribute('stroke-width', n.depth === 0 ? '2.4' : isSelected ? '2.2' : n.depth <= 1 ? '1.8' : '1.2');
+          g.appendChild(rect);
+
+          if (n.depth <= 1) {
+            const bar = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            bar.setAttribute('x', '0');
+            bar.setAttribute('y', '0');
+            bar.setAttribute('width', n.depth === 0 ? '6' : '5');
+            bar.setAttribute('height', n.h);
+            bar.setAttribute('rx', '2');
+            bar.setAttribute('fill', n.color);
+            g.appendChild(bar);
+          }
+
+          const titleText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          titleText.setAttribute('x', n.depth === 0 ? 22 : n.depth === 1 ? 16 : 13);
+          titleText.setAttribute('y', n.sub ? 23 : n.h / 2 + n.fontSize * 0.36);
+          titleText.setAttribute('font-size', n.fontSize);
+          titleText.setAttribute('font-weight', n.depth <= 1 ? '700' : '600');
+          titleText.setAttribute('fill', n.depth === 0 ? '#0c2340' : '#0f172a');
+          titleText.textContent = n.title;
+          g.appendChild(titleText);
+
+          if (n.sub) {
+            const subText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            subText.setAttribute('x', 22);
+            subText.setAttribute('y', 43);
+            subText.setAttribute('font-size', '11.5');
+            subText.setAttribute('fill', '#3b5978');
+            subText.textContent = n.sub;
+            g.appendChild(subText);
+          }
+
+          rect.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setInspector(n);
+            render();
+          });
+          titleText.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setInspector(n);
+            render();
+          });
+
+          if (n.children && n.children.length > 0) {
+            const toggleG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            toggleG.setAttribute('transform', `translate(${n.w - 11}, ${n.h / 2})`);
+            const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            c.setAttribute('r', '9');
+            c.setAttribute('fill', '#ffffff');
+            c.setAttribute('stroke', n.color || '#1d4ed8');
+            c.setAttribute('stroke-width', '1.5');
+            const sym = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            sym.setAttribute('text-anchor', 'middle');
+            sym.setAttribute('y', '3.5');
+            sym.setAttribute('font-size', '11');
+            sym.setAttribute('font-weight', '700');
+            sym.setAttribute('fill', n.color || '#1d4ed8');
+            sym.textContent = n.expanded ? '−' : '+' + n.children.length;
+            toggleG.appendChild(c);
+            toggleG.appendChild(sym);
+
+            toggleG.addEventListener('click', (e) => {
+              e.stopPropagation();
+              n.expanded = !n.expanded;
+              setInspector(n);
+              render();
+            });
+            g.appendChild(toggleG);
+          }
+
+          nodesLayer.appendChild(g);
+        });
+      }
+
+      function applyTransform() {
+        stageGroup.setAttribute('transform', `translate(${transform.x}, ${transform.y}) scale(${transform.k})`);
+        zoomLabel.textContent = Math.round(transform.k * 100) + '%';
+      }
+
+      function fitToViewport() {
+        const rect = viewport.getBoundingClientRect();
+        const bw = lastBounds.maxX - lastBounds.minX;
+        const bh = lastBounds.maxY - lastBounds.minY;
+        const scaleX = (rect.width - 40) / bw;
+        const scaleY = (rect.height - 40) / bh;
+        const k = Math.max(0.32, Math.min(1.15, Math.min(scaleX, scaleY)));
+        transform.k = k;
+        transform.x = (rect.width - bw * k) / 2 - lastBounds.minX * k;
+        transform.y = (rect.height - bh * k) / 2 - lastBounds.minY * k;
+        applyTransform();
+      }
+
+      function setExpandedDepth(node, maxDepth, curDepth) {
+        if (node.children && node.children.length > 0) {
+          node.expanded = curDepth < maxDepth;
+          node.children.forEach((c) => setExpandedDepth(c, maxDepth, curDepth + 1));
+        }
+      }
+
+      btnExpandAll.addEventListener('click', () => {
+        setExpandedDepth(DATA, 99, 0);
+        render();
+        fitToViewport();
+      });
+
+      btnCollapseL2.addEventListener('click', () => {
+        setExpandedDepth(DATA, 1, 0);
+        render();
+        fitToViewport();
+      });
+
+      btnFit.addEventListener('click', fitToViewport);
+
+      function zoomAtCenter(factor) {
+        const rect = viewport.getBoundingClientRect();
+        const cx = rect.width / 2;
+        const cy = rect.height / 2;
+        const newK = Math.max(0.25, Math.min(2.2, transform.k * factor));
+        const ratio = newK / transform.k;
+        transform.x = cx - (cx - transform.x) * ratio;
+        transform.y = cy - (cy - transform.y) * ratio;
+        transform.k = newK;
+        applyTransform();
+      }
+
+      btnZoomIn.addEventListener('click', () => zoomAtCenter(1.18));
+      btnZoomOut.addEventListener('click', () => zoomAtCenter(1 / 1.18));
+
+      viewport.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const rect = viewport.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+        const newK = Math.max(0.25, Math.min(2.2, transform.k * factor));
+        const ratio = newK / transform.k;
+        transform.x = mx - (mx - transform.x) * ratio;
+        transform.y = my - (my - transform.y) * ratio;
+        transform.k = newK;
+        applyTransform();
+      }, { passive: false });
+
+      viewport.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        dragStart = { x: e.clientX - transform.x, y: e.clientY - transform.y };
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        transform.x = e.clientX - dragStart.x;
+        transform.y = e.clientY - dragStart.y;
+        applyTransform();
+      });
+      window.addEventListener('mouseup', () => {
+        isDragging = false;
+      });
+
+      btnSurface.addEventListener('click', () => {
+        const isWhite = document.body.classList.contains('surface-white');
+        if (isWhite) {
+          document.body.classList.remove('surface-white');
+          document.body.classList.add('surface-blue');
+          btnSurface.textContent = '底色：清透浅蓝';
+        } else {
+          document.body.classList.remove('surface-blue');
+          document.body.classList.add('surface-white');
+          btnSurface.textContent = '底色：纯净白底';
+        }
+      });
+
+      window.addEventListener('resize', fitToViewport);
+
+      setInspector(DATA);
+      render();
+      fitToViewport();
+    })();
+  </script>
+</body>
+</html>

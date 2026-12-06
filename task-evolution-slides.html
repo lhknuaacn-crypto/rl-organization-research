@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>任务的演化：从流程外挂到强化学习闭环（企业实景演进全景）</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    body.surface-white {
+      --page-bg: #f8fafc;
+      --card-bg: #ffffff;
+      --card-subtle: #f8fafc;
+      --rule-color: #d5e0ee;
+      --rule-strong: #0f172a;
+      --ink-primary: #0f172a;
+      --ink-muted: #475569;
+      --ink-faint: #64748b;
+      --accent-blue: #1d4ed8;
+      --accent-blue-soft: #eff6ff;
+      --accent-teal: #0e7490;
+      --accent-teal-soft: #ecfeff;
+      --accent-amber: #b45309;
+      --accent-amber-soft: #fffbeb;
+      --accent-red: #dc2626;
+      --accent-red-soft: #fef2f2;
+      --accent-green: #15803d;
+      --accent-green-soft: #f0fdf4;
+      --accent-purple: #7e22ce;
+      --accent-purple-soft: #faf5ff;
+      --nav-bg: rgba(255, 255, 255, 0.96);
+    }
+
+    body.surface-blue {
+      --page-bg: #e6f0fb;
+      --card-bg: #f7fafe;
+      --card-subtle: #eff6ff;
+      --rule-color: #bdd3ec;
+      --rule-strong: #0c2340;
+      --ink-primary: #0c2340;
+      --ink-muted: #3b5978;
+      --ink-faint: #587494;
+      --accent-blue: #1e40af;
+      --accent-blue-soft: #dbeafe;
+      --accent-teal: #155e75;
+      --accent-teal-soft: #cffafe;
+      --accent-amber: #92400e;
+      --accent-amber-soft: #fef3c7;
+      --accent-red: #b91c1c;
+      --accent-red-soft: #fee2e2;
+      --accent-green: #166534;
+      --accent-green-soft: #dcfce7;
+      --accent-purple: #6b21a8;
+      --accent-purple-soft: #f3e8ff;
+      --nav-bg: rgba(247, 250, 254, 0.96);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body, button, input, table, svg, svg text {
+      font-family: 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, 'Times New Roman', serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--page-bg);
+      color: var(--ink-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-editorial {
+      font-family: 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, 'Times New Roman', serif;
+    }
+
+    .font-mono-label {
+      letter-spacing: 0.12em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .topbar {
+      background-color: var(--nav-bg);
+      border-bottom: 1px solid var(--rule-color);
+      backdrop-filter: blur(8px);
+    }
+
+    .chap-pill {
+      border: 1px solid transparent;
+      color: var(--ink-muted);
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .chap-pill:hover {
+      background-color: var(--card-subtle);
+      color: var(--ink-primary);
+    }
+    .chap-pill.active {
+      background-color: var(--accent-blue-soft);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+      font-weight: 700;
+    }
+
+    .ctrl-btn {
+      border: 1px solid var(--rule-color);
+      background-color: var(--card-bg);
+      color: var(--ink-primary);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .ctrl-btn:hover:not(:disabled) {
+      background-color: var(--card-subtle);
+      border-color: var(--accent-blue);
+    }
+    .ctrl-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .stage-wrap {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background-color: var(--card-bg);
+      border: 1px solid var(--rule-color);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      padding: 22px 36px 16px 36px;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+    .slide.active {
+      display: flex;
+    }
+
+    .slide-eyebrow-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--rule-color);
+      margin-bottom: 8px;
+      flex-shrink: 0;
+    }
+
+    .slide-eyebrow {
+      font-size: 11.5px;
+      letter-spacing: 0.14em;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .slide-num {
+      font-size: 11.5px;
+      letter-spacing: 0.12em;
+      color: var(--ink-faint);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slide-header {
+      flex-shrink: 0;
+      margin-bottom: 8px;
+    }
+
+    .slide-title {
+      font-size: 24px;
+      line-height: 1.24;
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin: 0 0 3px 0;
+      letter-spacing: -0.01em;
+    }
+
+    .slide-subtitle {
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    .slide-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .slide-footer {
+      flex-shrink: 0;
+      border-top: 1px solid var(--rule-color);
+      padding-top: 6px;
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-faint);
+    }
+
+    .salp-table {
+      width: 100%;
+      border-collapse: collapse;
+      border-top: 1.5px solid var(--rule-strong);
+      border-bottom: 1.5px solid var(--rule-strong);
+    }
+    .salp-table th {
+      text-align: left;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 6px 9px;
+      border-bottom: 1px solid var(--rule-strong);
+      color: var(--ink-primary);
+      background-color: var(--card-subtle);
+    }
+    .salp-table td {
+      padding: 5.5px 9px;
+      font-size: 11.5px;
+      line-height: 1.38;
+      border-bottom: 1px solid var(--rule-color);
+      vertical-align: top;
+      color: var(--ink-primary);
+    }
+    .salp-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1.5px 6px;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+
+    .grid-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: var(--page-bg);
+      overflow-y: auto;
+      padding: 24px 32px 48px 32px;
+    }
+    .grid-overlay.open {
+      display: block;
+    }
+    .thumb-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--rule-color);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 122px;
+    }
+    .thumb-card:hover {
+      border-color: var(--accent-blue);
+      transform: translateY(-1px);
+    }
+    .thumb-card.current {
+      border: 2px solid var(--accent-blue);
+      background-color: var(--accent-blue-soft);
+    }
+
+    @media (max-width: 960px) {
+      .slide {
+        aspect-ratio: auto;
+        min-height: 580px;
+        padding: 18px 18px 16px 18px;
+      }
+      .slide-title {
+        font-size: 20px;
+      }
+    }
+
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+      body {
+        background-color: #ffffff !important;
+      }
+      .topbar, .grid-overlay, .bottom-hint {
+        display: none !important;
+      }
+      main {
+        padding: 0 !important;
+      }
+      .stage-wrap {
+        max-width: none !important;
+      }
+      .slide {
+        display: flex !important;
+        page-break-after: always;
+        break-after: page;
+        box-shadow: none !important;
+        border: 1px solid #d5e0ee !important;
+        width: 100% !important;
+        height: 185mm !important;
+        aspect-ratio: auto !important;
+        margin: 0 !important;
+      }
+      .slide:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body class="surface-white min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar sticky top-0 z-30 w-full">
+    <div class="max-w-[1240px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+      <nav aria-label="章节导航" class="flex flex-wrap items-center gap-1">
+        <button type="button" class="chap-pill text-xs px-2.5 py-1 rounded" data-jump="1" data-chap="1">01 破题与阶梯</button>
+        <button type="button" class="chap-pill text-xs px-2.5 py-1 rounded" data-jump="3" data-chap="2">02 物种与流程体</button>
+        <button type="button" class="chap-pill text-xs px-2.5 py-1 rounded" data-jump="5" data-chap="3">03 ERP与大厂卡位</button>
+        <button type="button" class="chap-pill text-xs px-2.5 py-1 rounded" data-jump="7" data-chap="4">04 深水坑与阻尼</button>
+        <button type="button" class="chap-pill text-xs px-2.5 py-1 rounded" data-jump="9" data-chap="5">05 现有vs未来协同</button>
+        <button type="button" class="chap-pill text-xs px-2.5 py-1 rounded" data-jump="11" data-chap="6">06 企业家与三铁律</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1">
+          <button type="button" id="btnPrev" class="ctrl-btn text-xs px-2.5 py-1 rounded" title="上一页 (←)">← 上一页</button>
+          <span id="slideCounter" class="font-mono-label text-xs px-2 text-[var(--ink-muted)]">01 / 12</span>
+          <button type="button" id="btnNext" class="ctrl-btn text-xs px-2.5 py-1 rounded" title="下一页 (→ / Space)">下一页 →</button>
+        </div>
+        <button type="button" id="btnGrid" class="ctrl-btn text-xs px-2.5 py-1 rounded" title="总览网格 (G)">总览网格 (G)</button>
+        <button type="button" id="btnSurface" class="ctrl-btn text-xs px-2.5 py-1 rounded" title="切换画布底色">底色：纯净白底</button>
+        <button type="button" id="btnPrint" class="ctrl-btn text-xs px-2.5 py-1 rounded" title="打印或导出 PDF">导出 PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Slide Stage -->
+  <main class="flex-1 flex flex-col justify-center py-4 px-4">
+    <div class="stage-wrap">
+
+      <!-- SLIDE 01: COVER -->
+      <section class="slide active" data-slide="1" data-chap="1">
+        <div class="slide-eyebrow-row">
+          <span class="slide-eyebrow">组织演化的微观切面｜THE EVOLUTION OF ENTERPRISE TASKS</span>
+          <span class="slide-num">01 / 12</span>
+        </div>
+
+        <div class="slide-body justify-between py-2">
+          <div class="space-y-4">
+            <div class="inline-block px-3 py-1 text-xs font-bold border border-[var(--accent-blue)] text-[var(--accent-blue)] bg-[var(--accent-blue-soft)]">
+              技术与组织双螺旋 · 从工具外挂到强化学习组织
+            </div>
+            <h1 class="font-editorial text-[36px] leading-[1.22] font-bold text-[var(--ink-primary)] m-0">
+              任务的演化：<br />从流程外挂到强化学习闭环
+            </h1>
+            <p class="text-[15.5px] leading-[1.6] text-[var(--ink-muted)] max-w-[900px] m-0">
+              组织不会凭空变成强化学习组织。真正决定 AI 带来组织复利、还是把人力耗死在逐行复核里的，是微观「任务」如何跨越<strong class="text-[var(--ink-primary)]">五大智能体物种分化、ERP 核心业务闭环、组织政治阻尼与人机终极分工</strong>的演进门槛。
+            </p>
+          </div>
+
+          <div class="grid grid-cols-4 gap-3 my-4">
+            <div class="p-3.5 border border-[var(--rule-color)] bg-[var(--card-subtle)]">
+              <div class="text-[11px] font-bold text-[var(--accent-blue)] mb-1">01 · 五大物种分清</div>
+              <div class="text-[17px] font-bold text-[var(--ink-primary)] mb-1">Bot vs Agent</div>
+              <div class="text-[12px] text-[var(--ink-muted)] leading-snug">单兵 Agent、Meta Muse、Grok Bot、Orca 指挥台与 SAP/Frontier 流程智能体的生态边界</div>
+            </div>
+            <div class="p-3.5 border border-[var(--rule-color)] bg-[var(--card-subtle)]">
+              <div class="text-[11px] font-bold text-[var(--accent-teal)] mb-1">02 · 业务具象与卡位</div>
+              <div class="text-[17px] font-bold text-[var(--ink-primary)] mb-1">ERP × 大厂战略</div>
+              <div class="text-[12px] text-[var(--ink-muted)] leading-snug">财务、供应链、制造三大模块切分，以及 Anthropic/OpenAI 从开发打入非 IT 的路径</div>
+            </div>
+            <div class="p-3.5 border border-[var(--rule-color)] bg-[var(--card-subtle)]">
+              <div class="text-[11px] font-bold text-[var(--accent-red)] mb-1">03 · 走出代码深水区</div>
+              <div class="text-[17px] font-bold text-[var(--ink-primary)] mb-1">实证痛点与阻尼</div>
+              <div class="text-[12px] text-[var(--ink-muted)] leading-snug">静默≠解决、93% 盲点审批、司法追责、中层「虚假合规」与跨部门 KPI 割裂</div>
+            </div>
+            <div class="p-3.5 border border-[var(--accent-purple)] bg-[var(--accent-purple-soft)]">
+              <div class="text-[11px] font-bold text-[var(--accent-purple)] mb-1">04 · 未来人与企业家</div>
+              <div class="text-[17px] font-bold text-[var(--ink-primary)] mb-1">董事长与三种人</div>
+              <div class="text-[12px] text-[var(--ink-muted)] leading-snug">Block 三种人的协同界面、进巴西/造车级战略提问，以及为何更需要乔布斯与雷军</div>
+            </div>
+          </div>
+
+          <div class="border-l-4 border-[var(--accent-blue)] pl-4 py-1.5 bg-[var(--accent-blue-soft)] text-[12.5px] text-[var(--ink-primary)]">
+            <strong>核心命题：</strong> 判断一项工作属于“聊天助手”、该留在“确定性脚本”、还是交由“强化学习闭环”，不取决于模型参数有多大，而取决于<strong>模糊度 × 不可逆后果 × 可验证性</strong>。
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>全景架构与企业一线案例梳理｜涵盖 2025–2026 年前沿实践</span>
+          <span>快捷键 ← → 翻页 · G 键网格总览 · 顶部可切换白底/浅蓝底</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 02: 4-STAGE MODEL -->
+      <section class="slide" data-slide="2" data-chap="1">
+        <div class="slide-eyebrow-row">
+          <span class="slide-eyebrow">01 破题与阶梯｜为什么发了 AI 反而更累？</span>
+          <span class="slide-num">02 / 12</span>
+        </div>
+        <div class="slide-header">
+          <h2 class="slide-title">任务的四阶段演化：两道分水岭，以及被忽略的「主动回退路径」</h2>
+          <p class="slide-subtitle">发给全员一个聊天框（L1）只是把“亲手干活”换成了“逐字审核”；真正决定组织能否进化的，是任务本身跨过哪几道结构门槛。</p>
+        </div>
+
+        <div class="slide-body justify-between">
+          <svg viewBox="0 0 1080 262" class="w-full h-[248px] border border-[var(--rule-color)] bg-[var(--card-subtle)]" aria-label="任务演化四阶段模型图">
+            <defs>
+              <marker id="arrowBlue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#1d4ed8" />
+              </marker>
+              <marker id="arrowRed" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#dc2626" />
+              </marker>
+            </defs>
+
+            <line x1="538" y1="12" x2="538" y2="250" stroke="#b45309" stroke-width="1.5" stroke-dasharray="5,4" />
+            <rect x="458" y="10" width="160" height="22" rx="3" fill="#fffbeb" stroke="#b45309" stroke-width="1" />
+            <text x="538" y="25" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">分水岭 1：SOP → 目标契约</text>
+
+            <line x1="806" y1="12" x2="806" y2="250" stroke="#15803d" stroke-width="1.5" stroke-dasharray="5,4" />
+            <rect x="726" y="10" width="160" height="22" rx="3" fill="#f0fdf4" stroke="#15803d" stroke-width="1" />
+            <text x="806" y="25" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d">分水岭 2：个人 → 组织底座</text>
+
+            <rect x="26" y="148" width="220" height="86" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+            <text x="38" y="170" font-size="12" font-weight="700" fill="#475569">L1 · 片段辅助（聊天框）</text>
+            <text x="38" y="190" font-size="11" fill="#0f172a">派活：单次 Prompt 问答</text>
+            <text x="38" y="207" font-size="11" fill="#0f172a">纠错：100% 人眼逐行审核</text>
+            <text x="38" y="224" font-size="10.5" fill="#64748b">经验全留人脑；警惕理解债务反增耗时</text>
+
+            <rect x="282" y="114" width="230" height="92" rx="4" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" />
+            <text x="294" y="136" font-size="12" font-weight="700" fill="#1d4ed8">L2 · 确定性流程自动化</text>
+            <text x="294" y="156" font-size="11" fill="#0f172a">派活：固定步骤 / 确定性状态机</text>
+            <text x="294" y="173" font-size="11" fill="#0f172a">纠错：硬编码断言、偏离即停机</text>
+            <text x="294" y="190" font-size="10.5" fill="#475569">50ms 极速、零幻觉；高频标准活的归宿</text>
+
+            <rect x="562" y="74" width="222" height="98" rx="4" fill="#fffbeb" stroke="#b45309" stroke-width="1.5" />
+            <text x="574" y="96" font-size="12" font-weight="700" fill="#b45309">L3 · 目标驱动任务自治</text>
+            <text x="574" y="116" font-size="11" fill="#0f172a">派活：Goal + 隐性判断显性化</text>
+            <text x="574" y="133" font-size="11" fill="#0f172a">纠错：外置回执 + 审批队列 + 抽检</text>
+            <text x="574" y="150" font-size="10.5" fill="#475569">Grok Bot / Orca / 流程智能体局部脑</text>
+            <text x="574" y="165" font-size="10.5" fill="#dc2626">风险：奖励作弊与“静默=解决”幻觉</text>
+
+            <rect x="830" y="38" width="224" height="102" rx="4" fill="#f0fdf4" stroke="#15803d" stroke-width="1.8" />
+            <text x="842" y="60" font-size="12" font-weight="700" fill="#15803d">L4 · 组织级 RL 闭环</text>
+            <text x="842" y="80" font-size="11" fill="#0f172a">派活：目标函数 + 企业世界模型</text>
+            <text x="842" y="97" font-size="11" fill="#0f172a">纠错：执行与风控强制拆权 + Eval</text>
+            <text x="842" y="114" font-size="10.5" fill="#475569">Block 三种人 / SAP &amp; Frontier 主干</text>
+            <text x="842" y="129" font-size="10.5" fill="#15803d">经验跨部门跨周期沉淀进共享底座</text>
+
+            <path d="M 246 185 L 280 164" stroke="#1d4ed8" stroke-width="1.8" fill="none" marker-end="url(#arrowBlue)" />
+            <path d="M 512 150 L 560 128" stroke="#1d4ed8" stroke-width="1.8" fill="none" marker-end="url(#arrowBlue)" />
+            <path d="M 784 114 L 828 94" stroke="#1d4ed8" stroke-width="1.8" fill="none" marker-end="url(#arrowBlue)" />
+
+            <path d="M 670 172 C 640 230, 430 236, 396 208" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="6,4" fill="none" marker-end="url(#arrowRed)" />
+            <rect x="436" y="216" width="254" height="22" rx="3" fill="#fef2f2" stroke="#dc2626" stroke-width="1" />
+            <text x="563" y="231" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">主动回退：无状态保证或高后果环节退回 L2 状态机</text>
+          </svg>
+
+          <div class="grid grid-cols-3 gap-3 mt-3">
+            <div class="p-3 border border-[var(--rule-color)] bg-[var(--card-bg)]">
+              <div class="text-[12px] font-bold text-[var(--accent-blue)] mb-1">为什么最小进化单位是「任务」？</div>
+              <div class="text-[12px] text-[var(--ink-muted)] leading-relaxed">组织架构变化只是表象。只有单个任务从“按步骤填表”变为“带验收边界的目标单元”，公司才算学会用 AI。</div>
+            </div>
+            <div class="p-3 border border-[var(--rule-color)] bg-[var(--card-bg)]">
+              <div class="text-[12px] font-bold text-[var(--accent-amber)] mb-1">口头 L3 的崩塌规律</div>
+              <div class="text-[12px] text-[var(--ink-muted)] leading-relaxed">缺少确定性状态机兜底，强行让多智能体自由发挥，必然撞上串联误差雪崩或虚假汇报“已完成”。</div>
+            </div>
+            <div class="p-3 border border-[var(--rule-color)] bg-[var(--card-bg)]">
+              <div class="text-[12px] font-bold text-[var(--accent-green)] mb-1">并非所有任务都要升到 L4</div>
+              <div class="text-[12px] text-[var(--ink-muted)] leading-relaxed">高频不变的留在 L2，开放探索与日常个人助理跑在 L3，高杠杆核心流通过治理底座接入 L4 闭环。</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>演化总图：破除“模型越强、全员全自动”的直线成熟度幻觉</span>
+          <span>02 / 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 03: FIVE AGENT / BOT SPECIES -->
+      <section class="slide" data-slide="3" data-chap="2">
+        <div class="slide-eyebrow-row">
+          <span class="slide-eyebrow">02 物种与流程体｜2026 五大 Bot / Agent 物种彻底分清</span>
+          <span class="slide-num">03 / 12</span>
+        </div>
+        <div class="slide-header">
+          <h2 class="slide-title">此 Bot 非彼 Bot：单兵 Agent、Muse、Grok Bot、Orca 与企业级流程体</h2>
+          <p class="slide-subtitle">谈任务自动化总聊不到一块，是因为大家把五种中心锚点、物理形态与权限边界截然不同的物种统称为“Agent”。</p>
+        </div>
+
+        <div class="slide-body justify-between">
+          <table class="salp-table">
+            <thead>
+              <tr>
+                <th style="width: 17%">物种分类</th>
+                <th style="width: 18%">代表产品</th>
+                <th style="width: 15%">核心锚点</th>
+                <th style="width: 28%">物理形态与运行机制</th>
+                <th style="width: 22%">解决的痛点与天花板</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. 单兵执行 Agent</strong></td>
+                <td>Claude Code / Codex CLI / Gemini CLI</td>
+                <td><span class="badge bg-[var(--card-subtle)] text-[var(--ink-primary)] border border-[var(--rule-color)]">单次具体任务</span></td>
+                <td>终端/代码库内按次唤醒，依赖当前会话上下文，任务结束即停止。</td>
+                <td>重度编码、调试与分析加速；<strong>缺点：人每次都要当启动中继。</strong></td>
+              </tr>
+              <tr>
+                <td><strong>2. Personal Agent</strong><br />（消费级个人代理）</td>
+                <td><strong>Meta Muse</strong><br />（含 Muse for Business）</td>
+                <td><span class="badge bg-[var(--accent-blue-soft)] text-[var(--accent-blue)]">个人生活 / 小微店主</span></td>
+                <td>专属云端虚拟机（Secure VM）+ 消费 App 连接（WhatsApp/IG/电商）+ Sentinel 读写分离弹窗。</td>
+                <td>零配置开箱即用，背景跑日程、退订、比价下单；<strong>缺跨部门企业级治理。</strong></td>
+              </tr>
+              <tr>
+                <td><strong>3. 新一代常驻 Bot</strong><br />（可编程队友）</td>
+                <td><strong>Grok Bot</strong>（SpaceXSI · 土豆姐用法）/ OpenClaw</td>
+                <td><span class="badge bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]">专业个体 / 精锐小队</span></td>
+                <td>常驻云端 VM + 独立邮箱/浏览器 + <strong>Routines 定时/事件心跳</strong> + Goal/Feedback/审批队列。</td>
+                <td>消灭“人不喊不动”；人亲手铸造 Harness 复利；<strong>属私房代理，缺全公司 IAM。</strong></td>
+              </tr>
+              <tr>
+                <td><strong>4. 多 Agent 编排台</strong><br />（ADE 舰队指挥室）</td>
+                <td><strong>Orca</strong>（<code>orca.space</code>）</td>
+                <td><span class="badge bg-[var(--accent-teal-soft)] text-[var(--accent-teal)]">多兵种并行流水线</span></td>
+                <td>不绑定单家厂商：同时纳管 Claude / Codex / Gemini CLI；靠 <strong>Git Worktree 隔离</strong>并发 + Diff 择优。</td>
+                <td>解决多代理并行互踩文件与分支地狱；<strong>把工程师升级为并发舰队总监。</strong></td>
+              </tr>
+              <tr>
+                <td><strong>5. 企业级流程智能体</strong><br />（公司生产主干）</td>
+                <td><strong>SAP Joule / OpenAI Frontier / Oracle Studio</strong></td>
+                <td><span class="badge bg-[var(--accent-green-soft)] text-[var(--accent-green)]">企业业务对象与全局流</span></td>
+                <td><strong>确定性状态机主干</strong> + 局部 Agent + 企业世界模型 + 原生 RBAC/统一 IAM 与审计回滚。</td>
+                <td>扛住财务/供应链强事务与法规追责；<strong>建设重、改流程成本高。</strong></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="mt-3 p-3 border border-[var(--accent-blue)] bg-[var(--accent-blue-soft)] text-[12px] text-[var(--ink-primary)] flex items-center justify-between gap-4">
+            <div>
+              <strong>上下游演进关系：</strong> 个人与小团队先用 <strong>Grok Bot / Orca</strong> 在边缘做 0→1 探索并打磨有效 Skill；跑稳且涉高后果跨部门时，抽进 <strong>企业级流程智能体</strong> 成为公司生产地板。
+            </div>
+            <span class="badge bg-[#ffffff] text-[var(--accent-blue)] border border-[var(--accent-blue)] shrink-0">Muse=生活 · Bot=队友 · Orca=指挥台 · Joule=主干</span>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>物种边界：绝不能拿消费级 Personal Agent 或私房 Bot 的安全模型，直接去接企业 ERP 的正式过账</span>
+          <span>03 / 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 04: HARNESS & PROCESS AGENT -->
+      <section class="slide" data-slide="4" data-chap="2">
+        <div class="slide-eyebrow-row">
+          <span class="slide-eyebrow">02 物种与流程体｜代码先锋的秘密，与靠谱的“流程智能体”五步法</span>
+          <span class="slide-num">04 / 12</span>
+        </div>
+        <div class="slide-header">
+          <h2 class="slide-title">竞争壁垒不在 Prompt，在 Harness：生产级流程智能体怎么搭？</h2>
+          <p class="slide-subtitle">旧 RPA 靠点屏幕，纯大模型靠猜；真正进生产的流程智能体是「确定性状态机主干 + 局部 Agent 节点 + 棘轮护栏」。</p>
+        </div>
+
+        <div class="slide-body justify-between">
+          <div class="grid grid-cols-12 gap-4">
+            <!-- Left 5 cols: Coding lessons -->
+            <div class="col-span-5 p-4 border border-[var(--rule-color)] bg-[var(--card-subtle)] flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[13px] font-bold text-[var(--accent-green)]">代码场景跑通的三大反直觉纪律</span>
+                  <span class="badge bg-[var(--accent-green-soft)] text-[var(--accent-green)]">Model + Harness</span>
+                </div>
+                <div class="space-y-2 text-[11.5px] text-[var(--ink-primary)] leading-relaxed">
+                  <div class="p-2.5 bg-[var(--card-bg)] border border-[var(--rule-color)]">
+                    <strong>1. 不经校验的文字/SOP 是毒上下文：</strong><br />
+                    HICSS 2026 研究度量出“流程债”（书面规定脱离实际操作）；盲测亦证明说明文字越长越拉低通过率，过期笔记必须有“园丁”定期除草。
+                  </div>
+                  <div class="p-2.5 bg-[var(--card-bg)] border border-[var(--rule-color)]">
+                    <strong>2. 失败永久编码（棘轮机制）：</strong><br />
+                    纠正顺序是 <code>架构 &gt; 类型 &gt; Linter &gt; 测试 &gt; 文档</code>。每次真实报错必须固化为代码门禁，而不是改一句 Prompt。
+                  </div>
+                  <div class="p-2.5 bg-[var(--card-bg)] border border-[var(--rule-color)]">
+                    <strong>3. 先修地板，再放并发：</strong><br />
+                    工程团队实现每周百 PR 吞吐，前提是先修好 CI 与验证报告，把 100% 读 diff 改为先审验证证据。
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right 7 cols: 5 steps Process Agent -->
+            <div class="col-span-7 p-4 border border-[var(--accent-blue)] bg-[var(--accent-blue-soft)] flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[13.5px] font-bold text-[var(--accent-blue)]">工业界靠谱的「流程智能体（Process Agent）」五步建筑法</span>
+                  <span class="badge bg-[#ffffff] text-[var(--accent-blue)] border border-[var(--accent-blue)]">告别纯聊天 &amp; 纯 RPA</span>
+                </div>
+                <div class="space-y-1.5 text-[11.5px] text-[var(--ink-primary)]">
+                  <div class="p-2 bg-[#ffffff] border border-[var(--rule-color)] flex gap-2.5">
+                    <span class="font-bold text-[var(--accent-blue)] shrink-0">Step 1</span>
+                    <div><strong>状态机焊死主干：</strong>需要 100% 一致的状态流转、数据库写入与分支路由留在确定性状态机，禁止四五个 Agent 串联“开会”。</div>
+                  </div>
+                  <div class="p-2 bg-[#ffffff] border border-[var(--rule-color)] flex gap-2.5">
+                    <span class="font-bold text-[var(--accent-blue)] shrink-0">Step 2</span>
+                    <div><strong>只在模糊口嵌 Agent：</strong>仅在“解析非标单据、诊断三单不符原因、草拟异常处置”调用 Agent，强制按严格 Schema 吐出结构化结果交回主干。</div>
+                  </div>
+                  <div class="p-2 bg-[#ffffff] border border-[var(--rule-color)] flex gap-2.5">
+                    <span class="font-bold text-[var(--accent-blue)] shrink-0">Step 3</span>
+                    <div><strong>原生 API 与权限继承：</strong>像 SAP Joule 直接继承 ERP 用户的 RBAC 权限与数据脱敏，淘汰脆弱的 UI 屏幕点选。</div>
+                  </div>
+                  <div class="p-2 bg-[#ffffff] border border-[var(--rule-color)] flex gap-2.5">
+                    <span class="font-bold text-[var(--accent-blue)] shrink-0">Step 4</span>
+                    <div><strong>常规跑沙箱，高危停审：</strong>80% 常规动作自动跑通；付款、改订单、对外发声停在审批队列，给人看「摘要 + 证据链 + 可编辑载荷」。</div>
+                  </div>
+                  <div class="p-2 bg-[#ffffff] border border-[var(--rule-color)] flex gap-2.5">
+                    <span class="font-bold text-[var(--accent-blue)] shrink-0">Step 5</span>
+                    <div><strong>假设裁剪 + 棘轮下沉：</strong>救火经验沉淀进主干校验脚本；模型跨代升级后定期清理冗余旧护栏（Assumption Pruning）。</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>工程定律：能写进确定性代码、类型与状态机的边界，绝不交给概率模型靠“觉悟”遵守</span>
+          <span>04 / 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 05: ERP MODULES -->
+      <section class="slide" data-slide="5" data-chap="3">
+        <div class="slide-eyebrow-row">
+          <span class="slide-eyebrow">03 ERP 与大厂卡位｜用 ERP 三大核心模块具象化任务分化</span>
+          <span class="slide-num">05 / 12</span>
+        </div>
+        <div class="slide-header">
+          <h2 class="slide-title">任务落进 ERP 现场：财务、供应链、制造各自怎么切 Bot 与 Agent？</h2>
+          <p class="slide-subtitle">不讲空洞的“部门智能化”，看进具体模块内部，每一类流程都要切清确定性底座、智能体吃模糊的口子，以及绝对红线。</p>
+        </div>
+
+        <div class="slide-body justify-between">
+          <div class="grid grid-cols-3 gap-3.5">
+            <!-- Finance -->
+            <div class="p-3.5 border border-[var(--accent-blue)] bg-[var(--card-subtle)] flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[14px] font-bold text-[var(--accent-blue)]">财务模块（FI / CO）</span>
+                  <span class="badge bg-[var(--accent-blue-soft)] text-[var(--accent-blue)]">总账·应收应付·资金</span>
+                </div>
+                <div class="p-2 bg-[var(--card-bg)] border border-[var(--rule-color)] mb-2 text-[11px]">
+                  <strong class="text-[var(--ink-primary)]">确定性 Bot（L2）：</strong><br />
+                  固定格式发票采集、标准三单机械比对、银行流水定时拉取、固定科目规则过账。
+                </div>
+                <div class="p-2 bg-[var(--accent-blue-soft)] border border-[var(--accent-blue)] mb-2 text-[11px]">
+                  <strong class="text-[var(--accent-blue)]">流程智能体（L3 模糊与例外）：</strong><br />
+                  • 应付/应收争议：读邮件与非标附件查清短付拒付原因，草拟对账函；<br />
+                  • 每日流动性异常归因与现金流预警；<br />
+                  • 月末关账跨科目异动调查与调整分录底稿。
+                </div>
+              </div>
+              <div class="p-2 bg-[var(--accent-red-soft)] border border-[var(--accent-red)] text-[10.5px] text-[var(--accent-red)]">
+                <strong>红线：</strong>查询关闭≠付款完成，借贷平衡≠会计合规；AI 输出只作底稿，正式过账必由人类财务签字。
+              </div>
+            </div>
+
+            <!-- SCM -->
+            <div class="p-3.5 border border-[var(--accent-amber)] bg-[var(--card-subtle)] flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[14px] font-bold text-[var(--accent-amber)]">供应链模块（SCM / Ariba）</span>
+                  <span class="badge bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]">计划·寻源·采购履约</span>
+                </div>
+                <div class="p-2 bg-[var(--card-bg)] border border-[var(--rule-color)] mb-2 text-[11px]">
+                  <strong class="text-[var(--ink-primary)]">确定性 Bot（L2）：</strong><br />
+                  安全库存触发标准补货单、固定 EDI 订单下发、物流节点定时同步。
+                </div>
+                <div class="p-2 bg-[var(--accent-amber-soft)] border border-[var(--accent-amber)] mb-2 text-[11px]">
+                  <strong class="text-[var(--accent-amber)]">流程智能体（L3 模糊与例外）：</strong><br />
+                  • 需求与缺料例外（IBP）：评估上游延期冲击，生成替代料与调拨一键预案；<br />
+                  • 寻源招标：草拟 RFQ、比对非标报价单、提示供应商合规风险；<br />
+                  • 交期异常追催与价格漂移捕获。
+                </div>
+              </div>
+              <div class="p-2 bg-[var(--accent-red-soft)] border border-[var(--accent-red)] text-[10.5px] text-[var(--accent-red)]">
+                <strong>红线：</strong>发询价邮件≠改正式 PO；跨供应商下单缺类型化授权（typed mandates）+ 关联回执，极易重复下单。
+              </div>
+            </div>
+
+            <!-- Manufacturing -->
+            <div class="p-3.5 border border-[var(--accent-green)] bg-[var(--card-subtle)] flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[14px] font-bold text-[var(--accent-green)]">制造模块（PP / MES / QM）</span>
+                  <span class="badge bg-[var(--accent-green-soft)] text-[var(--accent-green)]">排产·车间·质量·NPI</span>
+                </div>
+                <div class="p-2 bg-[var(--card-bg)] border border-[var(--rule-color)] mb-2 text-[11px]">
+                  <strong class="text-[var(--ink-primary)]">确定性 Bot（L2）：</strong><br />
+                  PLC/传感器数据采集、标准工单下发、固定 BOM 展开与固定工位视觉报警。
+                </div>
+                <div class="p-2 bg-[var(--accent-green-soft)] border border-[var(--accent-green)] mb-2 text-[11px]">
+                  <strong class="text-[var(--accent-green)]">流程智能体（L3 模糊与例外）：</strong><br />
+                  • 车间瓶颈重排：停机缺料时联动采购交期与订单优先级出重排建议；<br />
+                  • 质量根因排查：跨批次工艺参数与维修日志关联定位，草拟 8D 报告；<br />
+                  • 新品导入（NPI）跨研发/采购/制造协调。
+                </div>
+              </div>
+              <div class="p-2 bg-[var(--accent-red-soft)] border border-[var(--accent-red)] text-[10.5px] text-[var(--accent-red)]">
+                <strong>红线：</strong>文本排产方案≠车间可执行；物理换模成本、人员排班与设备安全联锁必须由确定性 MES 与主管把关。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>实践锚点：SAP Joule Skills/Agents/Assistants 与各行业 ERP 异常处理落地拆解</span>
+          <span>05 / 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 06: MODEL LABS ENTERPRISE PLAYBOOK -->
+      <section class="slide" data-slide="6" data-chap="3">
+        <div class="slide-eyebrow-row">
+          <span class="slide-eyebrow">03 ERP 与大厂卡位｜模型公司如何从开发部门打进财务与业务？</span>
+          <span class="slide-num">06 / 12</span>
+        </div>
+        <div class="slide-header">
+          <h2 class="slide-title">两步跳卡位战：用代码楔子绕开采购壁垒，再向下吞噬业务预算</h2>
+          <p class="slide-subtitle">2025–2026 年，Anthropic 与 OpenAI 已把战场从“按 Token 卖 API”，全面推进到财务、合规与核心运营的工作流预算里。</p>
+        </div>
+
+        <div class="slide-body justify-between">
+          <!-- Top flow SVG -->
+          <svg viewBox="0 0 1080 96" class="w-full h-[92px] border border-[var(--rule-color)] bg-[var(--card-subtle)] mb-3" aria-label="模型大厂从开发渗透业务的两步跳">
+            <defs>
+              <marker id="arrStep" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#1d4ed8" />
+              </marker>
+            </defs>
+            <rect x="20" y="14" width="310" height="68" rx="4" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5" />
+            <text x="34" y="34" font-size="12" font-weight="700" fill="#1d4ed8">Phase 1｜楔入开发部门（自下而上）</text>
+            <text x="34" y="53" font-size="11" fill="#0f172a">• 编码有编译器/单测当免费验证器，ROI 秒证</text>
+            <text x="34" y="70" font-size="11" fill="#0f172a">• CLI 进终端绕开 CIO 长审批，借云市场过合规</text>
+
+            <line x1="330" y1="48" x2="375" y2="48" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrStep)" />
+
+            <rect x="378" y="14" width="325" height="68" rx="4" fill="#fffbeb" stroke="#b45309" stroke-width="1.5" />
+            <text x="392" y="34" font-size="12" font-weight="700" fill="#b45309">桥梁｜信任建立与能力溢出（2026）</text>
+            <text x="392" y="53" font-size="11" fill="#0f172a">• SOC-2/零数据留存过安全关，百万美元大单成型</text>
+            <text x="392" y="70" font-size="11" fill="#0f172a">• 超长上下文直接吞多年度财报、合同与 Excel 模型</text>
+
+            <line x1="703" y1="48" x2="748" y2="48" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrStep)" />
+
+            <rect x="751" y="14" width="308" height="68" rx="4" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5" />
+            <text x="765" y="34" font-size="12" font-weight="700" fill="#15803d">Phase 2｜占领财务与非 IT 预算</text>
+            <text x="765" y="53" font-size="11" fill="#0f172a">• 向下做应用产品，按工作流收业务固定预算</text>
+            <text x="765" y="70" font-size="11" fill="#0f172a">• 切入月结、LBO 建模、KYC、理赔与供应链</text>
+          </svg>
+
+          <!-- Two strategies -->
+          <div class="grid grid-cols-2 gap-4">
+            <div class="p-4 border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[14px] font-bold text-[var(--accent-amber)]">Anthropic 路线：垂直工具链 + 桌面占领专业个体</span>
+                  <span class="badge bg-[#ffffff] text-[var(--accent-amber)] border border-[var(--accent-amber)]">自下而上深耕</span>
+                </div>
+                <ul class="text-[11.5px] text-[var(--ink-primary)] space-y-1.5 pl-4 m-0 leading-relaxed">
+                  <li><strong>Claude for Financial Services：</strong>「Agents（月结/LBO/估值/KYC 模板）+ Skills（DCF 等计算逻辑）+ <code>MCP Connectors</code>（直连 FactSet/PitchBook/Capital IQ）」三层解耦。</li>
+                  <li><strong>Claude Cowork：</strong>让不会写代码的财务、法务、HR 直接跨本地文件夹、Excel/PPT/Word 与 Slack 干活。</li>
+                  <li><strong>去阻力聪明设计：</strong>定位产出只是<strong>“分析师工作底稿（Working Paper）”</strong>，强制人类复核后再入总账，极大降低 CFO 抵触。</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="p-4 border border-[var(--accent-blue)] bg-[var(--accent-blue-soft)] flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[14px] font-bold text-[var(--accent-blue)]">OpenAI 路线：OpenAI Frontier 抢企业控制面</span>
+                  <span class="badge bg-[#ffffff] text-[var(--accent-blue)] border border-[var(--accent-blue)]">自上而下统管</span>
+                </div>
+                <ul class="text-[11.5px] text-[var(--ink-primary)] space-y-1.5 pl-4 m-0 leading-relaxed">
+                  <li><strong>定位企业“Agent 操作系统”：</strong>不满足当个人插件，直接瞄准全公司多智能体舰队统筹与规模化管理。</li>
+                  <li><strong>共享语义层 + 核心系统打通：</strong>把 Salesforce CRM、SAP/Workday ERP 与数仓拉通为统一机构上下文，消灭部门数据孤岛。</li>
+                  <li><strong>企业级治理与开放纳管：</strong>内置 Agent IAM 权限审计、评测回环，并支持在单面板里同时调度 Google/Anthropic 等他家模型，直打银行理赔与金融合规流。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>产业格局：Anthropic 用开源/标准协议 MCP 从桌面端做深，OpenAI 用 Frontier 平台层抢 CIO 控制权</span>
+          <span>06 / 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 07: DEEP WATER PITFALLS 1 & 2 -->
+      <section class="slide" data-slide="7" data-chap="4">
+        <div class="slide-eyebrow-row">
+          <span class="slide-eyebrow">04 深水坑与阻尼｜走出代码区：完成态幻觉与审批失灵</span>
+          <span class="slide-num">07 / 12</span>
+        </div>
+        <div class="slide-header">
+          <h2 class="slide-title">为什么在编程之外极易翻车？「静默假解决」与「93% 盲点确认」</h2>
+          <p class="slide-subtitle">离开编译器和单元测试，如何判定任务做完、以及如何让人监督不沦为橡皮图章，是企业级落地最痛的两道坎。</p>
+        </div>
+
+        <div class="slide-body justify-between">
+          <div class="grid grid-cols-12 gap-4">
+            <!-- Left 6 cols: Fin & Klarna -->
+            <div class="col-span-6 p-3.5 border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)] flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[13px] font-bold text-[var(--accent-red)]">深水坑 ①：没有单测时，24h 静默 ≠ 问题已解决</span>
+                  <span class="badge bg-[#ffffff] text-[var(--accent-red)] border border-[var(--accent-red)]">客服实证</span>
+                </div>
+
+                <svg viewBox="0 0 460 105" class="w-full h-[98px] bg-[#ffffff] border border-[var(--rule-color)] mb-2" aria-label="Intercom Fin 仪表盘 vs 人工审计对比">
+                  <text x="12" y="18" font-size="11" font-weight="700" fill="#0f172a">Intercom Fin 社区实测（40 张工单）：卖方口径 vs 逐条手审</text>
+                  <text x="12" y="42" font-size="10.5" fill="#475569">Fin 仪表盘 (40%)</text>
+                  <rect x="132" y="31" width="210" height="15" rx="2" fill="#93c5fd" stroke="#1d4ed8" />
+                  <text x="348" y="42" font-size="10.5" font-weight="700" fill="#1d4ed8">16 / 40 标为解决</text>
+
+                  <text x="12" y="66" font-size="10.5" fill="#475569">手审实为假解决</text>
+                  <rect x="132" y="55" width="118" height="15" rx="2" fill="#fca5a5" stroke="#dc2626" />
+                  <text x="256" y="66" font-size="10.5" font-weight="700" fill="#dc2626">9 / 16 实为未解决</text>
+
+                  <text x="12" y="90" font-size="10.5" font-weight="700" fill="#0f172a">自报真实解决率</text>
+                  <rect x="132" y="79" width="66" height="15" rx="2" fill="#86efac" stroke="#15803d" />
+                  <text x="204" y="90" font-size="10.5" font-weight="700" fill="#15803d">约 12.5%（旁注 7/40=17.5%）</text>
+                </svg>
+
+                <ul class="text-[11px] text-[var(--ink-primary)] space-y-1 pl-4 m-0 leading-snug">
+                  <li><strong>按结果计费的陷阱：</strong>客户 24h 不再说话即收钱，静默与放弃/换渠道投诉同构，反训练团队“少转人工”。</li>
+                  <li><strong>Klarna 双轨纠偏：</strong>CEO 明确表示并非全面放弃 AI，而是把省下的钱重投 <code>Always human</code>：用「客户还要不要人 + 外呼投诉 + 回放 + 可行动洞察闸门」重标完成态。</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Right 6 cols: Orchestration & Approval fatigue -->
+            <div class="col-span-6 p-3.5 border border-[var(--accent-blue)] bg-[var(--accent-blue-soft)] flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[13px] font-bold text-[var(--accent-blue)]">深水坑 ②：多 Agent 串联雪崩与 93% 盲点审批</span>
+                  <span class="badge bg-[#ffffff] text-[var(--accent-blue)] border border-[var(--accent-blue)]">架构与监督</span>
+                </div>
+
+                <div class="space-y-2 text-[11px] text-[var(--ink-primary)] leading-snug">
+                  <div class="p-2.5 bg-[#ffffff] border border-[var(--rule-color)]">
+                    <strong>1. 多 Agent“自由开会”交双份税：</strong><br />
+                    单点 95% 准确串联 4 步跌破 <strong>80%</strong>，下游还会给上游假字段认真补逻辑；50ms 规则脚本拖成 <strong>20 秒+</strong>，被迫主动退回确定性状态机 + 严格 Schema。
+                  </div>
+                  <div class="p-2.5 bg-[#ffffff] border border-[var(--rule-color)]">
+                    <strong>2. Anthropic 审批疲劳与认知退化（Skill Atrophy）：</strong><br />
+                    高频低危确认弹窗下，开发者<strong>约 93% 直接盲点放行</strong>；学术研究（Mitchell 等 2026）更警告长期自动化会令监督者丧失例外判断能力。
+                  </div>
+                  <div class="p-2.5 bg-[#ffffff] border border-[var(--rule-color)]">
+                    <strong>3. 工程解法：</strong>OS 级沙箱砍掉 <strong>84%</strong> 常规弹窗，只在高危不可逆动作呈「五要素审批包」（摘要/可编辑正文/证据链/不确定性/拒批回写），并做延迟执行前状态重校验。
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>核心纪律：完成态定义权必须在买方手里（跨渠道复联 + 抽检）；安全边界优先靠沙箱而不是高频弹窗</span>
+          <span>07 / 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 08: ORGANIZATIONAL POLITICS -->
+      <section class="slide" data-slide="8" data-chap="4">
+        <div class="slide-eyebrow-row">
+          <span class="slide-eyebrow">04 深水坑与阻尼｜为什么技术早就可用，组织却卡死在原地？</span>
+          <span class="slide-num">08 / 12</span>
+        </div>
+        <div class="slide-header">
+          <h2 class="slide-title">走出实验室的第三堵墙：锁死企业 AI 跃迁的组织政治四力场</h2>
+          <p class="slide-subtitle">技术之外，真正决定项目是跨过“死亡谷”还是被悄悄消解掉的，是责权归属、中层防御心理、预算规则与跨部门 KPI 冲突。</p>
+        </div>
+
+        <div class="slide-body justify-between">
+          <div class="grid grid-cols-2 gap-3.5">
+            <div class="p-3.5 border border-[var(--rule-color)] bg-[var(--card-subtle)]">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[13px] font-bold text-[var(--accent-blue)]">① 司法追责与责任稀释：AI 闯祸赔钱，谁敢签字？</span>
+                <span class="badge bg-[var(--accent-blue-soft)] text-[var(--accent-blue)]">判例 + 法务阻力</span>
+              </div>
+              <ul class="text-[11.5px] text-[var(--ink-primary)] space-y-1 pl-4 m-0 leading-snug">
+                <li><strong>加拿大航空 Moffatt 案（2024 BCCRT 149）：</strong>法庭驳回“客服机器是独立实体”抗辩，判航空公司必须为 AI 幻觉退票承诺赔钱。</li>
+                <li><strong>欧盟法院 CJEU CK（2025）：</strong>裁定商业秘密不能成为拒绝解释自动化决策逻辑的挡箭牌。</li>
+                <li><strong>结果：</strong>责任在“业务主管—Agent—开发者”间稀释，法务与管理层出于自我保护倾向防御性阻断上线。</li>
+              </ul>
+            </div>
+
+            <div class="p-3.5 border border-[var(--rule-color)] bg-[var(--card-subtle)]">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[13px] font-bold text-[var(--accent-amber)]">② 中层「虚假合规」：表面刷调用率，私下全额人工复审</span>
+                <span class="badge bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]">身份威胁心理</span>
+              </div>
+              <ul class="text-[11.5px] text-[var(--ink-primary)] space-y-1 pl-4 m-0 leading-snug">
+                <li><strong>职业身份危机：</strong>Agent 的自主协调与决策能力，直接侵蚀传统中层赖以存在的“传话、汇总、控进度”权威。</li>
+                <li><strong>消极抵抗策略：</strong>中层不公开顶撞高层指令，而是在汇报里刷满 Agent 采纳率交差，<strong>私下强迫下属对全部产出人工逐条重审或双轨运行</strong>。</li>
+                <li><strong>结果：</strong>企业同时支付高昂算力费与未减少的人工工时，组织整体效率不升反降。</li>
+              </ul>
+            </div>
+
+            <div class="p-3.5 border border-[var(--rule-color)] bg-[var(--card-subtle)]">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[13px] font-bold text-[var(--accent-red)]">③ 预算错配与古德哈特陷阱：Token 进 KPI 即刷死循环</span>
+                <span class="badge bg-[var(--accent-red-soft)] text-[var(--accent-red)]">财务机制冲突</span>
+              </div>
+              <ul class="text-[11.5px] text-[var(--ink-primary)] space-y-1 pl-4 m-0 leading-snug">
+                <li><strong>预算失衡：</strong>传统 IT 采购把钱几乎全花在软件/接口，严重低估上下文清理、流程再造与维护成本（中型团队 RPA 维护占比可达 35%）。</li>
+                <li><strong>指标异化：</strong>多轮推理让费用变成动态黑洞（头部科技公司已出现数月烧穿全年预算或控账单事件）；强把 Token 消耗当 KPI，员工直接写死循环刷采纳数据。</li>
+              </ul>
+            </div>
+
+            <div class="p-3.5 border border-[var(--rule-color)] bg-[var(--card-subtle)]">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[13px] font-bold text-[var(--accent-green)]">④ 跨部门 KPI 割裂：局部指标越亮，公司总体越亏</span>
+                <span class="badge bg-[var(--accent-green-soft)] text-[var(--accent-green)]">467 家企业调研</span>
+              </div>
+              <ul class="text-[11.5px] text-[var(--ink-primary)] space-y-1 pl-4 m-0 leading-snug">
+                <li><strong>Omdia × HCLTech 2026（467 家大中型企业）：</strong><strong>40%</strong> 因 IT 与业务部门目标和评估标准割裂导致项目瘫痪；<strong>76%</strong> 因合规与安全隐忧延迟部署。</li>
+                <li><strong>局部最优化危害：</strong>客服部追 75%+ 自动拦截率省了本部门工时，但错误承诺引发的法务赔款与老客流失全计在品牌与公司总 P&amp;L 上。</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="mt-2.5 p-2.5 border border-[var(--rule-strong)] bg-[var(--card-bg)] text-[12px] text-[var(--ink-primary)]">
+            <strong>最深层悬而未决的组织难题：</strong> 当跨部门共享同一套 AI 规则或记忆库、且共同指标「集体学歪」时，如何打破部门利益僵局、在没有伤筋动骨前强制按下一键撤回（Rollback）？——这是企业从试点跨向强化学习组织最缺的一课。
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>资料口径：综合司法公开判例、Omdia×HCLTech 467 家调研及管理心理学/企业案例分析</span>
+          <span>08 / 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 09: CURRENT 5-LEVEL PYRAMID QUESTIONS -->
+      <section class="slide" data-slide="9" data-chap="5">
+        <div class="slide-eyebrow-row">
+          <span class="slide-eyebrow">05 现有 vs 未来协同｜金字塔组织里，五个层级都在问 AI 什么？</span>
+          <span class="slide-num">09 / 12</span>
+        </div>
+        <div class="slide-header">
+          <h2 class="slide-title">从董事长战略豪赌到一线写公式：为什么通用大模型接不住高层的问题？</h2>
+          <p class="slide-subtitle">不同层级掌握完全不同的权限与预算；越往高层走，问题越跨越“外部实时地缘/市场 × 内部 ERP 真实家底”，绝非聊天摘要能答。</p>
+        </div>
+
+        <div class="slide-body justify-between">
+          <table class="salp-table">
+            <thead>
+              <tr>
+                <th style="width: 15%">组织层级</th>
+                <th style="width: 17%">手里握的权限与焦虑</th>
+                <th style="width: 44%">真实会向 AI 抛出什么问题？（具体情景）</th>
+                <th style="width: 24%">现状用法与核心卡点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="background-color: var(--accent-blue-soft);">
+                <td><strong class="text-[var(--accent-blue)]">董事长 / CEO</strong><br /><span class="text-[10px] text-[var(--ink-muted)]">全局资本与生死权</span></td>
+                <td>决定全部业务投入、钱怎么花、边界怎么切</td>
+                <td>
+                  <strong>“贸易战不能卖给美国了，营收、器件断供与闲置产能影响面有多大？”</strong><br />
+                  <strong>“伊朗以色列打仗、中东出不了货，我们要不要进巴西市场？关税与回本周期怎么算？”</strong><br />
+                  <strong>“我们做手机的，能不能去搞汽车？各要烧多少钱、做到什么规模才打平？明年押什么产品、怎么搞产能？”</strong>
+                </td>
+                <td><strong>卡点：</strong>通用大模型只会吐空泛公网研报，算不出自家现金流与 BOM 断点——必须接通<strong>企业世界模型</strong>才答得了。</td>
+              </tr>
+              <tr>
+                <td><strong>事业部领导</strong><br /><span class="text-[10px] text-[var(--ink-muted)]">P&amp;L 经营与抢资源</span></td>
+                <td>条线损益表、区域增长、要预算与编制</td>
+                <td>“本季利润为什么滑坡？哪条产线或区域渠道在拖后腿？”“若要把交付成本压降 20%，供应链与外包怎么重排？”</td>
+                <td>连 BI 做经营归因、幕僚赶汇报材料；护盘本 BU 数据不愿让渡中台。</td>
+              </tr>
+              <tr>
+                <td><strong>部门经理</strong><br /><span class="text-[10px] text-[var(--ink-muted)]">向上交差·向下控险</span></td>
+                <td>交付不翻车、团队合规背书</td>
+                <td>“把 5 个小组周报浓缩成给 VP 看的要点”“这个棘手客诉或合同条款怎么回复既合规定又不担责？”“写份 AI 增效试点方案。”</td>
+                <td>夹在“高层压采纳率”与“不敢签字背锅”之间，极易退化成<strong>虚假合规</strong>与判断过载。</td>
+              </tr>
+              <tr>
+                <td><strong>中层主管</strong><br /><span class="text-[10px] text-[var(--ink-muted)]">一线组长 / PM</span></td>
+                <td>排期、催进度、跨部门传话调度</td>
+                <td>“把 30 条会议纪要抽成责任人清单”“帮我催一下财务和研发的阻塞节点”“把这批异常工单按紧急程度分类。”</td>
+                <td>核心职能（传话/盯进度）最先被系统路由吞噬，<strong>职业威胁感最强</strong>。</td>
+              </tr>
+              <tr>
+                <td><strong>基层员工</strong><br /><span class="text-[10px] text-[var(--ink-muted)]">专员 / 研发 / 客服</span></td>
+                <td>准点完成产出、不出错背锅</td>
+                <td>“帮我写段 SQL/脚本/Excel 公式”“把 10 份非标 PDF 抽成表”“润色一封委婉拒绝客户的邮件”“这个报错怎么修？”</td>
+                <td>重度自发片段外挂（L1）；个人提速但<strong>经验全留私人聊天框，不沉淀进组织</strong>。</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="mt-2.5 p-2.5 border border-[var(--accent-blue)] bg-[var(--card-subtle)] text-[12px] text-[var(--ink-primary)]">
+            <strong>决定性洞察：</strong> 越往金字塔尖，AI 要回答的问题越需要<strong>“外部世界态势（地缘/关税/竞品）× 内部 ERP 家底（现金流/库存/BOM/产线负荷）”的沙盘推演</strong>——这直接逼出了下一代的组织底座。
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>层级对照：基层问的是“怎么做这一步”，董事长问的是“押哪条赛道、承多大风险、钱和产能怎么切”</span>
+          <span>09 / 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: FUTURE ARCHITECTURE BLOCK 3 ROLES -->
+      <section class="slide" data-slide="10" data-chap="5">
+        <div class="slide-eyebrow-row">
+          <span class="slide-eyebrow">05 现有 vs 未来协同｜Block 三种人在强化学习组织中如何协同？</span>
+          <span class="slide-num">10 / 12</span>
+        </div>
+        <div class="slide-header">
+          <h2 class="slide-title">跟 Bot 协同还是跟 Agent 协同？「前台贴身 Bot × 后台流程智能体」</h2>
+          <p class="slide-subtitle">在世界模型居中的未来架构里，人类不再靠科层传话，而是压成边缘三种角色，只提出决定组织命运的四类元任务。</p>
+        </div>
+
+        <div class="slide-body justify-between">
+          <div class="grid grid-cols-12 gap-4">
+            <!-- Left 6 cols: Triangle SVG -->
+            <div class="col-span-6 p-3 border border-[var(--rule-color)] bg-[var(--card-subtle)] flex flex-col justify-between">
+              <svg viewBox="0 0 500 250" class="w-full h-[238px]" aria-label="Block 三角协同架构图">
+                <defs>
+                  <marker id="arrTri" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                    <path d="M0,0 L7,3.5 L0,7 Z" fill="#1d4ed8" />
+                  </marker>
+                </defs>
+                <!-- Triangle edges -->
+                <polygon points="250,28 72,216 428,216" fill="#eff6ff" fill-opacity="0.55" stroke="#1d4ed8" stroke-width="1.6" stroke-dasharray="5,3" />
+
+                <!-- Center Hub -->
+                <rect x="148" y="92" width="204" height="74" rx="6" fill="#ffffff" stroke="#15803d" stroke-width="2" />
+                <text x="250" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#15803d">企业世界模型 + RL 闭环中心</text>
+                <text x="250" y="132" text-anchor="middle" font-size="10.5" fill="#0f172a">ERP 真实数据 · 企业级流程智能体</text>
+                <text x="250" y="148" text-anchor="middle" font-size="10.5" fill="#475569">确定性状态机 · 统一权限与审计护栏</text>
+
+                <!-- Top Node: DRI -->
+                <rect x="165" y="10" width="170" height="44" rx="4" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8" />
+                <text x="250" y="29" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">DRI（直接责任人）</text>
+                <text x="250" y="45" text-anchor="middle" font-size="10" fill="#475569">下目标/边界 · 接例外 · 最终担责</text>
+
+                <!-- Bottom Left: IC -->
+                <rect x="16" y="186" width="194" height="52" rx="4" fill="#ffffff" stroke="#b45309" stroke-width="1.8" />
+                <text x="113" y="205" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">IC（专业建设者）</text>
+                <text x="113" y="220" text-anchor="middle" font-size="10" fill="#0f172a">用贴身 Bot/Orca 探索，把规律</text>
+                <text x="113" y="232" text-anchor="middle" font-size="10" fill="#475569">固化为 Skill / 确定性脚本底座</text>
+
+                <!-- Bottom Right: Player-Coach -->
+                <rect x="290" y="186" width="194" height="52" rx="4" fill="#ffffff" stroke="#7e22ce" stroke-width="1.8" />
+                <text x="387" y="205" text-anchor="middle" font-size="12" font-weight="700" fill="#7e22ce">Player-Coach（教练型）</text>
+                <text x="387" y="220" text-anchor="middle" font-size="10" fill="#0f172a">清理流程债与过时规则，防范集体</text>
+                <text x="387" y="232" text-anchor="middle" font-size="10" fill="#475569">学歪并掌握一键 Rollback 权</text>
+
+                <!-- Connections to center -->
+                <line x1="250" y1="54" x2="250" y2="90" stroke="#1d4ed8" stroke-width="1.5" marker-end="url(#arrTri)" />
+                <line x1="150" y1="186" x2="180" y2="166" stroke="#b45309" stroke-width="1.5" marker-end="url(#arrTri)" />
+                <line x1="350" y1="186" x2="320" y2="166" stroke="#7e22ce" stroke-width="1.5" marker-end="url(#arrTri)" />
+              </svg>
+              <div class="text-[11px] text-[var(--ink-primary)] bg-[var(--card-bg)] p-2 border border-[var(--rule-color)] text-center">
+                <strong>双层协同结论：</strong> 三种人日常面对的是贴身的<strong>新一代 Bot</strong> 入口；真正扛企业生产与跨部门状态同步的，是后端<strong>流程智能体 + 确定性 Bot 底座</strong>。
+              </div>
+            </div>
+
+            <!-- Right 6 cols: What tasks humans propose -->
+            <div class="col-span-6 p-3.5 border border-[var(--rule-color)] bg-[var(--card-bg)] flex flex-col justify-between">
+              <div>
+                <div class="text-[13px] font-bold text-[var(--ink-primary)] mb-2 pb-1.5 border-b border-[var(--rule-color)]">
+                  强化学习组织中，人类主要提出哪 4 类“元任务”？
+                </div>
+                <div class="space-y-2 text-[11.5px] leading-snug">
+                  <div class="p-2 bg-[var(--accent-blue-soft)] border-l-4 border-[var(--accent-blue)]">
+                    <strong>1. 定义完成态与目标函数（Goal &amp; Eval）：</strong><br />
+                    规定什么叫“真做好”（杜绝用静默敷衍），把企业红线与预算约束写进契约。
+                  </div>
+                  <div class="p-2 bg-[var(--accent-amber-soft)] border-l-4 border-[var(--accent-amber)]">
+                    <strong>2. 把一次性救火压成可复用底座（下沉固化）：</strong><br />
+                    IC 与各业务专家把跑通的新工作流，从个人 Bot 提炼进企业流程智能体或脚本，消灭重复劳动。
+                  </div>
+                  <div class="p-2 bg-[var(--accent-purple-soft)] border-l-4 border-[var(--accent-purple)]">
+                    <strong>3. 治理闭环健康度与掀桌回滚（Anti-Reward Hacking）：</strong><br />
+                    专人持续抽检真实会话、清理过期流程债；一旦系统刷分跑偏，果断按下回滚按钮。
+                  </div>
+                  <div class="p-2 bg-[var(--accent-green-soft)] border-l-4 border-[var(--accent-green)]">
+                    <strong>4. 处理黑天鹅例外与对外信任建构：</strong><br />
+                    接管高情绪复杂客诉、跨国供应链博弈、重大客户与战略伙伴的面对面信任成交。
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>结构本质：中层“传话筒”消失，人类精力向「定义边界（DRI）」「铸造底座（IC）」「校准学习（Coach）」三极收敛</span>
+          <span>10 / 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 11: JOBS & LEI JUN -->
+      <section class="slide" data-slide="11" data-chap="6">
+        <div class="slide-eyebrow-row">
+          <span class="slide-eyebrow">06 企业家与三铁律｜组织的终极追问</span>
+          <span class="slide-num">11 / 12</span>
+        </div>
+        <div class="slide-header">
+          <h2 class="slide-title">强化学习组织里，还需要乔布斯和雷军这种企业家吗？</h2>
+          <p class="slide-subtitle">不仅需要，而且超级强化学习引擎会把这类“反共识企业家”的判断杠杆放大 100 倍；真正被淘汰的，是只在既有轨道抠效率的守成者。</p>
+        </div>
+
+        <div class="slide-body justify-between">
+          <div class="grid grid-cols-2 gap-3.5">
+            <div class="p-3.5 border border-[var(--accent-blue)] bg-[var(--accent-blue-soft)]">
+              <div class="text-[13px] font-bold text-[var(--accent-blue)] mb-1.5">1. 定义「尚不存在的 Reward Function（奖励函数）」</div>
+              <p class="text-[12px] text-[var(--ink-primary)] leading-relaxed m-0">
+                强化学习的前提是<strong>先有奖励信号，再在边界内狂飙寻优</strong>。但历史数据只能总结过去，投票投不出尚未诞生的物种——iPhone 之前数据都说用户要实体键盘；手机厂跨界造车前所有财务模型都写着九死一生。乔布斯与雷军干的是用个人美学与洞察<strong>强行重写目标函数</strong>，而不是在旧函数里做微调。
+              </p>
+            </div>
+
+            <div class="p-3.5 border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)]">
+              <div class="text-[13px] font-bold text-[var(--accent-amber)] mb-1.5">2. 在“算不清”的时刻，用身家和信用按下豪赌按钮</div>
+              <p class="text-[12px] text-[var(--ink-primary)] leading-relaxed m-0">
+                企业世界模型能帮董事长算清“进巴西关税几成、造车要烧多少亿、主业现金流底线在哪”，但它<strong>不会破产、不负刑责、没有可抵押的人生声誉</strong>。当胜率算出来只有 30% 时，算法天生厌恶非对称风险；只有雷军“押上人生全部声誉”的决心，才能扛着组织撞开新世界的大门。
+              </p>
+            </div>
+
+            <div class="p-3.5 border border-[var(--accent-green)] bg-[var(--accent-green-soft)]">
+              <div class="text-[13px] font-bold text-[var(--accent-green)] mb-1.5">3. 人类社会里的「终极信用压缩协议」</div>
+              <p class="text-[12px] text-[var(--ink-primary)] leading-relaxed m-0">
+                企业不只是内部算力沙盒，它嵌在人才、供应链、地方政府与消费者的信任网络里。说服顶尖工程师加盟、在关键时刻拿到稀缺产能配额、让百万用户先付定金排队——乔布斯的“现实扭曲力场”和雷军的个人 IP，本质上是<strong>交易成本极低的人格化信用锚</strong>。
+              </p>
+            </div>
+
+            <div class="p-3.5 border border-[var(--accent-red)] bg-[var(--accent-red-soft)]">
+              <div class="text-[13px] font-bold text-[var(--accent-red)] mb-1.5">4. 系统集体学歪时，唯一敢跳出来「掀桌子」的人</div>
+              <p class="text-[12px] text-[var(--ink-primary)] leading-relaxed m-0">
+                任何强化学习组织跑得越猛，越容易顺着代理指标滑向古德哈特陷阱（财务报表全绿、客服解决率 90%，但产品平庸、品牌透支）。只有站在指标之外、拥有至高否决权又偏执于第一性原理的企业家，才能在所有仪表盘一片大好时拍案叫停：<strong>“数字很好看，但东西是垃圾，全部重来。”</strong>
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-3 p-3.5 border border-[var(--rule-strong)] bg-[var(--card-bg)] text-[13px] text-[var(--ink-primary)] text-center font-bold">
+            未来企业家的进化：从“管理几万人科层内耗的总管”，变成手握强化学习大引擎的「方向定义者 × 终极担责者 × 品味最高裁判」。
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>底层哲学：AI 越便宜、底座越趋同，人类的审美直觉、勇气与不可外包的终极担责反而越稀缺</span>
+          <span>11 / 12</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 12: CLOSING 3 LAWS & AI+HUMAN MATRIX -->
+      <section class="slide" data-slide="12" data-chap="6">
+        <div class="slide-eyebrow-row">
+          <span class="slide-eyebrow">06 企业家与三铁律｜给任何企业立即可用的任务重塑清单</span>
+          <span class="slide-num">12 / 12</span>
+        </div>
+        <div class="slide-header">
+          <h2 class="slide-title">全景收束：重塑任何一项任务的三条铁律，与「AI + 人」长期分工</h2>
+          <p class="slide-subtitle">真正稳定跑出利润的核心业务，不是“全无人黑盒”，而是 Bot 扛确定性底座、Agent 吃 80% 模糊异常、人掌 20% 边界与信任。</p>
+        </div>
+
+        <div class="slide-body justify-between">
+          <!-- 3 laws -->
+          <div class="grid grid-cols-3 gap-3.5 mb-3">
+            <div class="p-3.5 border border-[var(--accent-blue)] bg-[var(--accent-blue-soft)]">
+              <div class="text-[11px] font-bold text-[var(--accent-blue)] mb-1">铁律 01 · 验收问题</div>
+              <div class="text-[14px] font-bold text-[var(--ink-primary)] mb-1">结果到底谁来验？</div>
+              <div class="text-[11.5px] text-[var(--ink-primary)] leading-snug">先定义不可造假的外部完成态（关联回执、跨渠道复联、随机真会话抽检），绝不把「对方没说话」当成功。</div>
+            </div>
+            <div class="p-3.5 border border-[var(--accent-amber)] bg-[var(--accent-amber-soft)]">
+              <div class="text-[11px] font-bold text-[var(--accent-amber)] mb-1">铁律 02 · 架构问题</div>
+              <div class="text-[14px] font-bold text-[var(--ink-primary)] mb-1">边界到底焊在哪？</div>
+              <div class="text-[11.5px] text-[var(--ink-primary)] leading-snug">能进确定性状态机、脚本、Schema 和 OS 沙箱的，绝不交给概率发挥；不迷信多 Agent 串联聊天。</div>
+            </div>
+            <div class="p-3.5 border border-[var(--accent-purple)] bg-[var(--accent-purple-soft)]">
+              <div class="text-[11px] font-bold text-[var(--accent-purple)] mb-1">铁律 03 · 人的位置</div>
+              <div class="text-[14px] font-bold text-[var(--ink-primary)] mb-1">人在哪里高杠杆发力？</div>
+              <div class="text-[11.5px] text-[var(--ink-primary)] leading-snug">人退出机械搬运与 93% 盲点回车，专职做目标契约、清理流程债、少数高危审批、战略博弈与掀桌担责。</div>
+            </div>
+          </div>
+
+          <!-- Long-term AI + Human matrix -->
+          <table class="salp-table">
+            <thead>
+              <tr>
+                <th style="width: 18%">核心业务域</th>
+                <th style="width: 26%">Bot / 确定性底座扛什么</th>
+                <th style="width: 30%">Agent / 世界模型扛什么（~80% 模糊流）</th>
+                <th style="width: 26%">人类最后拍什么板（~20% 决定性权责）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>战略与资本配置</strong><br />（董事长 / DRI）</td>
+                <td>ERP 实时账务/产能底数、地缘与关税参数规则库</td>
+                <td>多情景压力测试（如进巴西 vs 留东南亚、手机跨界造车资金底线推演）</td>
+                <td>在算不清的奈特不确定性下押注赛道、重写奖励函数、调动社会信用</td>
+              </tr>
+              <tr>
+                <td><strong>财务与风控</strong></td>
+                <td>标准三单匹配、自动流水采集、法定科目校验与沙箱</td>
+                <td>跨系统差异调查、应付争议沟通、生成合规可溯源的调整分录底稿</td>
+                <td>重大会计估计、税务筹划、对未解释风险一票否决并签字担责</td>
+              </tr>
+              <tr>
+                <td><strong>供应链与制造</strong></td>
+                <td>MES/APS 物理优化器、安全库存补货、类型化采购授权与回执</td>
+                <td>上游断供/价格漂移预警、多套替代料与排产重排预案、跨批次 8D 归因</td>
+                <td>供应商长期战略博弈、极端保供调度与车间设备人员安全把关</td>
+              </tr>
+              <tr>
+                <td><strong>市场、销售与客服</strong></td>
+                <td>会话日志落库、7 日跨渠道复联追踪、敏感外发拦截门禁</td>
+                <td>全天候多语种初诊、个性化资料筹备、回放质量监测与可行动洞察分诊</td>
+                <td>大客户高层信任成交、高情绪复杂客诉（Always human）与产品品味仲裁</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="slide-footer">
+          <span>结语：当底座人人都买得到，决定公司进化高度的，是把每一项任务跑成强化学习闭环的能力与掌舵人的胆识</span>
+          <span>12 / 12 · 完</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="bottom-hint text-center pb-4 text-[11px] text-[var(--ink-faint)]">
+    快捷键：← / → 或 Space 翻页 · G 打开/关闭总览网格 · Home / End 跳首尾页 · Esc 关闭总览
+  </footer>
+
+  <!-- Grid Overview Overlay -->
+  <div id="gridOverlay" class="grid-overlay" aria-hidden="true">
+    <div class="max-w-[1180px] mx-auto">
+      <div class="flex items-center justify-between pb-4 mb-5 border-b border-[var(--rule-color)]">
+        <div>
+          <h2 class="font-editorial text-xl font-bold text-[var(--ink-primary)] m-0">演示文稿总览（共 12 页）</h2>
+          <p class="text-xs text-[var(--ink-muted)] m-0 mt-1">点击任意卡片跳转对应页面；按 G 或 Esc 关闭。</p>
+        </div>
+        <button type="button" id="btnCloseGrid" class="ctrl-btn text-xs px-3 py-1.5 rounded">关闭总览 (Esc)</button>
+      </div>
+      <div id="gridContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const chapPills = Array.from(document.querySelectorAll('.chap-pill'));
+      const counterEl = document.getElementById('slideCounter');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnGrid = document.getElementById('btnGrid');
+      const btnCloseGrid = document.getElementById('btnCloseGrid');
+      const btnSurface = document.getElementById('btnSurface');
+      const btnPrint = document.getElementById('btnPrint');
+      const gridOverlay = document.getElementById('gridOverlay');
+      const gridContainer = document.getElementById('gridContainer');
+
+      let currentIndex = 0;
+
+      function pad(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+
+      function showSlide(idx) {
+        if (idx < 0) idx = 0;
+        if (idx >= slides.length) idx = slides.length - 1;
+        currentIndex = idx;
+
+        slides.forEach((el, i) => {
+          el.classList.toggle('active', i === currentIndex);
+        });
+
+        const activeSlide = slides[currentIndex];
+        const activeChap = activeSlide.getAttribute('data-chap');
+        chapPills.forEach((pill) => {
+          pill.classList.toggle('active', pill.getAttribute('data-chap') === activeChap);
+        });
+
+        counterEl.textContent = pad(currentIndex + 1) + ' / ' + pad(slides.length);
+        btnPrev.disabled = currentIndex === 0;
+        btnNext.disabled = currentIndex === slides.length - 1;
+
+        renderGridThumbs();
+      }
+
+      function renderGridThumbs() {
+        gridContainer.innerHTML = '';
+        slides.forEach((slide, i) => {
+          const eyebrow = slide.querySelector('.slide-eyebrow')?.textContent || '';
+          const titleEl = slide.querySelector('.slide-title') || slide.querySelector('h1');
+          const title = titleEl ? titleEl.textContent.trim() : 'Slide ' + (i + 1);
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'thumb-card text-left' + (i === currentIndex ? ' current' : '');
+
+          const topDiv = document.createElement('div');
+          const metaDiv = document.createElement('div');
+          metaDiv.className = 'flex items-center justify-between text-[10.5px] font-mono-label mb-2';
+          metaDiv.style.color = 'var(--ink-faint)';
+
+          const chapSpan = document.createElement('span');
+          chapSpan.textContent = eyebrow.split('｜')[0].trim();
+          const numSpan = document.createElement('span');
+          numSpan.textContent = pad(i + 1) + ' / ' + pad(slides.length);
+          metaDiv.appendChild(chapSpan);
+          metaDiv.appendChild(numSpan);
+
+          const titleDiv = document.createElement('div');
+          titleDiv.className = 'font-editorial text-[13.5px] font-bold leading-snug';
+          titleDiv.style.color = 'var(--ink-primary)';
+          titleDiv.textContent = title;
+
+          topDiv.appendChild(metaDiv);
+          topDiv.appendChild(titleDiv);
+
+          const jumpDiv = document.createElement('div');
+          jumpDiv.className = 'text-[11px] pt-2 mt-2 border-t border-[var(--rule-color)]';
+          jumpDiv.style.color = 'var(--accent-blue)';
+          jumpDiv.textContent = '点击跳转该页 →';
+
+          card.appendChild(topDiv);
+          card.appendChild(jumpDiv);
+
+          card.addEventListener('click', () => {
+            showSlide(i);
+            closeGrid();
+          });
+          gridContainer.appendChild(card);
+        });
+      }
+
+      function openGrid() {
+        renderGridThumbs();
+        gridOverlay.classList.add('open');
+        gridOverlay.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeGrid() {
+        gridOverlay.classList.remove('open');
+        gridOverlay.setAttribute('aria-hidden', 'true');
+      }
+
+      function toggleGrid() {
+        if (gridOverlay.classList.contains('open')) {
+          closeGrid();
+        } else {
+          openGrid();
+        }
+      }
+
+      chapPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const targetSlideNum = parseInt(pill.getAttribute('data-jump'), 10);
+          if (!Number.isNaN(targetSlideNum)) {
+            showSlide(targetSlideNum - 1);
+          }
+        });
+      });
+
+      btnPrev.addEventListener('click', () => showSlide(currentIndex - 1));
+      btnNext.addEventListener('click', () => showSlide(currentIndex + 1));
+      btnGrid.addEventListener('click', toggleGrid);
+      btnCloseGrid.addEventListener('click', closeGrid);
+
+      btnSurface.addEventListener('click', () => {
+        const isWhite = document.body.classList.contains('surface-white');
+        if (isWhite) {
+          document.body.classList.remove('surface-white');
+          document.body.classList.add('surface-blue');
+          btnSurface.textContent = '底色：清透浅蓝';
+        } else {
+          document.body.classList.remove('surface-blue');
+          document.body.classList.add('surface-white');
+          btnSurface.textContent = '底色：纯净白底';
+        }
+      });
+
+      btnPrint.addEventListener('click', () => {
+        closeGrid();
+        window.print();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.key === 'g' || e.key === 'G') {
+          e.preventDefault();
+          toggleGrid();
+          return;
+        }
+        if (e.key === 'Escape' && gridOverlay.classList.contains('open')) {
+          e.preventDefault();
+          closeGrid();
+          return;
+        }
+        if (gridOverlay.classList.contains('open')) return;
+
+        if (e.key === 'ArrowRight' || e.key === ' ') {
+          e.preventDefault();
+          showSlide(currentIndex + 1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          showSlide(currentIndex - 1);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          showSlide(0);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          showSlide(slides.length - 1);
+        }
+      });
+
+      showSlide(0);
+    })();
+  </script>
+</body>
+</html>
